@@ -1,51 +1,53 @@
-# WSM4 / RDS-HQ Data Format Guide
+# WSM4 / RDS-HQ 数据格式指南
 
-**Document purpose:** Data handover and implementation reference for engineers who need to read, validate, associate, or convert the supplied WSM4 input data.
+**简体中文** \| [English](./README_WSM4_DATA_FORMAT.en.md)
 
-**Dataset / Clip ID**
+**文档用途：** 本文档用于数据交付和工程实现，供需要读取、校验、关联或转换所提供的 WSM4 输入数据的工程人员参考。
+
+**数据集 / Clip ID**
 
 ```text
 0d7766e8-25ed-11ef-8715-00044baf7cbc_1717889548967272_1717889568967272
 ```
 
-This document describes the files and values present in the supplied `data.zip`. Field names and sample structures below are taken from the delivered archives, CSV files, NumPy arrays, and bundled viewer/parser code. Where the package does not define a convention unambiguously, that limitation is called out rather than guessed.
+本文档描述所提供的 `data.zip` 中包含的文件及数据值。字段名称和示例结构取自交付的归档文件、CSV 文件、NumPy 数组，以及随包提供的查看器/解析器代码。对于数据包未明确规定的约定，本文会明确指出其限制，而不会自行推测。
 
----
+------------------------------------------------------------------------
 
-## 1. Dataset overview
+## 1. 数据集概览
 
-The package contains one RDS-HQ clip with:
+该数据包包含一个 RDS-HQ Clip，内容包括：
 
-- 7 F-theta cameras.
-- 8 static 3D map components.
-- Dynamic object annotations with tracking IDs.
-- Per-camera pose matrices at 30 Hz.
-- Traffic-light state sequences at 30 Hz.
-- F-theta intrinsic calibration for all 7 cameras.
+- 7 个 F-Theta 相机。
+- 8 类静态 3D 地图组件。
+- 带有 Tracking ID 的动态目标标注。
+- 每个相机以 30 Hz 采样的 Pose 矩阵。
+- 以 30 Hz 采样的交通灯状态序列。
+- 覆盖全部 7 个相机的 F-Theta 内参标定数据。
 
-**Important:** RGB camera images and LiDAR point clouds are **not included** in this package. PNG files are derived visualizations/debug plots, not raw camera frames. The HTML files are local data viewers.
+**重要说明：** 本数据包**不包含** RGB 相机图像和 LiDAR 点云。PNG 文件是派生的可视化结果/调试图，并非原始相机帧。HTML 文件是本地数据查看器。
 
-### 1.1 Timeline and sampling rates
+### 1.1 时间轴与采样频率
 
-| Data stream | Sampling | Frame indices | Count | Time range |
-|---|---:|---|---:|---:|
-| Camera pose | 30 Hz | `0` through `648` | 649 per camera | `0.0`–`21.6 s` |
-| Traffic-light states | 30 Hz | `0` through `648` | 649 states per light | `0.0`–`21.6 s` |
-| Dynamic objects | 10 Hz | `0, 3, 6, ... 648` | 217 frames | `0.0`–`21.6 s` |
+| 数据流     | 采样频率 | Frame 索引         |                  数量 |       时间范围 |
+|------------|---------:|--------------------|----------------------:|---------------:|
+| 相机 Pose  |    30 Hz | `0` 至 `648`       |       每个相机 649 帧 | `0.0`–`21.6 s` |
+| 交通灯状态 |    30 Hz | `0` 至 `648`       | 每个交通灯 649 个状态 | `0.0`–`21.6 s` |
+| 动态目标   |    10 Hz | `0, 3, 6, ... 648` |                217 帧 | `0.0`–`21.6 s` |
 
-The 30 Hz frame index is the common timeline:
+30 Hz 的 Frame 索引是各数据流共用的时间轴：
 
 ```text
 time_seconds = frame_index / 30.0
 ```
 
-Object annotations are sampled every third 30 Hz frame. The `frame` column in the object CSV is the **30 Hz timeline frame index**, not a zero-based 10 Hz row number. For example, object frame `3` corresponds to `0.1 s`, and object frame `648` corresponds to `21.6 s`.
+目标标注每隔三个 30 Hz 帧采样一次。目标 CSV 中的 `frame` 列表示 **30 Hz 时间轴上的 Frame 索引**，而不是从 0 开始计数的 10 Hz 行号。例如，目标 Frame `3` 对应 `0.1 s`，Frame `648` 对应 `21.6 s`。
 
----
+------------------------------------------------------------------------
 
-## 2. Package and directory layout
+## 2. 数据包与目录结构
 
-The outer ZIP has a `data/` root. The principal data directory is `data/rds_hq/`.
+外层 ZIP 的根目录为 `data/`。主要数据目录为 `data/rds_hq/`。
 
 ```text
 data/
@@ -77,38 +79,38 @@ data/
 │   ├── pose/
 │   │   └── <clip_id>.tar
 │   └── README.md
-├── *.py                         # analysis / visualization scripts
+├── *.py                         # 分析 / 可视化脚本
 ├── rds_hq_4d_object_viewer.html
 └── rds_hq_pose_ftheta_object_fusion.html
 ```
 
-There are **12 TAR archives**: 8 static-map archives, 1 dynamic-object archive, 1 pose archive, 1 F-theta intrinsic archive, and 1 traffic-light-state archive.
+共有 **12 个 TAR 归档文件**：8 个静态地图归档、1 个动态目标归档、1 个 Pose 归档、1 个 F-Theta 内参归档，以及 1 个交通灯状态归档。
 
-The TAR files are ordinary TAR archives (not `.tar.gz`). Read the members inside each TAR; do not treat the TAR itself as JSON or NPY.
+这些 TAR 文件是普通 TAR 归档（不是 `.tar.gz`）。应读取每个 TAR 内部的成员文件；不要将 TAR 文件本身当作 JSON 或 NPY 文件处理。
 
-### 2.1 Archive member naming
+### 2.1 归档内部成员的命名规则
 
-Let `<clip_id>` be the Clip ID shown above.
+以下 `<clip_id>` 指上文给出的 Clip ID。
 
-| Component | Member naming pattern | Member format |
-|---|---|---|
-| Static map | `<clip_id>.<component>.json` | JSON |
-| Dynamic objects | `<clip_id>.<frame:06d>.all_object_info.json` | JSON |
-| Camera pose | `<clip_id>.<frame:06d>.pose.<camera_name>.npy` | NumPy NPY |
-| F-theta intrinsic | `<clip_id>.ftheta_intrinsic.<camera_name>.npy` | NumPy NPY |
-| Traffic-light states | `<clip_id>.aggregated_states.json` | JSON |
+| 组件         | 成员命名格式                                   | 成员文件格式 |
+|--------------|------------------------------------------------|--------------|
+| 静态地图     | `<clip_id>.<component>.json`                   | JSON         |
+| 动态目标     | `<clip_id>.<frame:06d>.all_object_info.json`   | JSON         |
+| 相机 Pose    | `<clip_id>.<frame:06d>.pose.<camera_name>.npy` | NumPy NPY    |
+| F-Theta 内参 | `<clip_id>.ftheta_intrinsic.<camera_name>.npy` | NumPy NPY    |
+| 交通灯状态   | `<clip_id>.aggregated_states.json`             | JSON         |
 
-The `<frame:06d>` token is a six-digit, zero-padded frame index, for example `000000`, `000003`, and `000648`.
+`<frame:06d>` 表示 6 位、左侧补零的 Frame 索引，例如 `000000`、`000003` 和 `000648`。
 
----
+------------------------------------------------------------------------
 
-## 3. Static 3D map data (JSON)
+## 3. 静态 3D 地图数据（JSON）
 
-### 3.1 Common JSON structure
+### 3.1 通用 JSON 结构
 
-All 8 static-map JSON files have a top-level `labels` array. Each item contains `labelData.shape3d`. The geometry is represented by one of `polyline3d`, `surface`, or `cuboid3d`.
+全部 8 个静态地图 JSON 文件的顶层都包含一个 `labels` 数组。数组中的每个元素都包含 `labelData.shape3d`。几何形状由以下类型之一表示：`polyline3d`、`surface` 或 `cuboid3d`。
 
-Generic examples:
+通用示例：
 
 ```json
 {
@@ -132,50 +134,50 @@ Generic examples:
 }
 ```
 
-The example values above are illustrative. Actual vertex coordinates and attribute values must be read from the corresponding archive.
+以上示例中的数值仅用于说明。实际顶点坐标和属性值必须从对应的归档文件中读取。
 
-### 3.2 Geometry definitions
+### 3.2 几何类型定义
 
-| Geometry key | `vertices` structure | Meaning / observed usage |
-|---|---|---|
-| `polyline3d` | `N × 3` numeric array; each row is `[x, y, z]` | Open 3D line/polyline. Used by lane lines, road boundaries, poles, and wait lines. |
-| `surface` | `N × 3` numeric array; each row is `[x, y, z]` | Polygon boundary in 3D. Used by crosswalks and road markings. |
-| `cuboid3d` | `8 × 3` numeric array | Eight 3D corners of a cuboid. Used by traffic lights and traffic signs. |
+| 几何类型键   | `vertices` 结构                      | 含义 / 本数据中的用途                                       |
+|--------------|--------------------------------------|-------------------------------------------------------------|
+| `polyline3d` | `N × 3` 数值数组；每行是 `[x, y, z]` | 开放的 3D 线/折线。用于车道线、道路边界、杆体和停车等待线。 |
+| `surface`    | `N × 3` 数值数组；每行是 `[x, y, z]` | 3D 多边形边界。用于人行横道和道路标记。                     |
+| `cuboid3d`   | `8 × 3` 数值数组                     | 长方体的 8 个 3D 角点。用于交通灯和交通标志。               |
 
-`N` is variable for polylines and surfaces. The delivered scripts validate at least 2 vertices for polylines and at least 3 for surfaces. Coordinates are numeric values; do not assume a different coordinate frame or axis order than `[x, y, z]`.
+`N` 对于折线和曲面是可变的。交付的脚本会校验：折线至少包含 2 个顶点，曲面至少包含 3 个顶点。坐标均为数值；不要假定坐标系或轴顺序与 `[x, y, z]` 不同。
 
-### 3.3 Map components and observed label counts
+### 3.3 地图组件及本 Clip 中观测到的标签数量
 
-| Directory / component | Count | Geometry | Attributes present in this clip |
-|---|---:|---|---|
-| `3d_crosswalks` | 11 | `surface` | None observed |
-| `3d_lanelines` | 220 | `polyline3d` | `colors`, `styles` |
-| `3d_poles` | 178 | `polyline3d` | None observed |
-| `3d_road_boundaries` | 349 | `polyline3d` | `boundary_type` |
-| `3d_road_markings` | 113 | `surface` | `road_marking_class` |
-| `3d_traffic_lights` | 44 | `cuboid3d` | `feature_id` |
-| `3d_traffic_signs` | 182 | `cuboid3d` | `sign_class` |
-| `3d_wait_lines` | 26 | `polyline3d` | `is_implicit` |
+| 目录 / 组件          | 数量 | 几何类型     | 本 Clip 中存在的属性 |
+|----------------------|-----:|--------------|----------------------|
+| `3d_crosswalks`      |   11 | `surface`    | 未观测到             |
+| `3d_lanelines`       |  220 | `polyline3d` | `colors`、`styles`   |
+| `3d_poles`           |  178 | `polyline3d` | 未观测到             |
+| `3d_road_boundaries` |  349 | `polyline3d` | `boundary_type`      |
+| `3d_road_markings`   |  113 | `surface`    | `road_marking_class` |
+| `3d_traffic_lights`  |   44 | `cuboid3d`   | `feature_id`         |
+| `3d_traffic_signs`   |  182 | `cuboid3d`   | `sign_class`         |
+| `3d_wait_lines`      |   26 | `polyline3d` | `is_implicit`        |
 
-### 3.4 Attribute encoding
+### 3.4 属性编码方式
 
-Attributes are stored as an array under `labelData.shape3d.attributes`. The `name` field identifies the attribute. The value is stored in a type-specific field:
+属性以数组形式存储在 `labelData.shape3d.attributes` 下。`name` 字段用于标识属性。属性值根据类型存储在不同字段中：
 
-| Value field | JSON type | Example |
-|---|---|---|
-| `text` | string | `{"name":"boundary_type","text":"road_boundary"}` |
-| `flag` | boolean | `{"name":"is_implicit","flag":false}` |
-| `enumsList` | object containing an array of strings | `{"name":"colors","enumsList":{"enumsList":["WHITE"]}}` |
+| 值字段      | JSON 类型            | 示例                                                    |
+|-------------|----------------------|---------------------------------------------------------|
+| `text`      | 字符串               | `{"name":"boundary_type","text":"road_boundary"}`       |
+| `flag`      | 布尔值               | `{"name":"is_implicit","flag":false}`                   |
+| `enumsList` | 包含字符串数组的对象 | `{"name":"colors","enumsList":{"enumsList":["WHITE"]}}` |
 
-Do not assume every geometry has an `attributes` array. Crosswalks and poles in this clip do not have one.
+不要假设每种几何形状都有 `attributes` 数组。本 Clip 中的人行横道和杆体没有该数组。
 
-### 3.5 Attribute values observed in this clip
+### 3.5 本 Clip 中观测到的属性值
 
-- `lanelines.colors`: `WHITE`, `YELLOW`.
-- `lanelines.styles`: `SOLID_SINGLE`, `LONG_DASHED_SINGLE`, `SOLID_GROUP`, `SHORT_DASHED_SINGLE`, `OTHER`.
-- `road_boundaries.boundary_type`: `tall_curb`, `road_boundary`, `barrier`.
-- `wait_lines.is_implicit`: `false` for all 26 records in this clip.
-- `road_markings.road_marking_class`:
+- `lanelines.colors`：`WHITE`、`YELLOW`。
+- `lanelines.styles`：`SOLID_SINGLE`、`LONG_DASHED_SINGLE`、`SOLID_GROUP`、`SHORT_DASHED_SINGLE`、`OTHER`。
+- `road_boundaries.boundary_type`：`tall_curb`、`road_boundary`、`barrier`。
+- 本 Clip 的全部 26 条 `wait_lines.is_implicit` 记录均为 `false`。
+- `road_markings.road_marking_class`：
   - `ROI_POLYGON_DIRECTION_PAINT_FORWARD`
   - `ROI_POLYGON_DIRECTION_PAINT_LEFT`
   - `ROI_POLYGON_TEXT_PAINT`
@@ -185,7 +187,7 @@ Do not assume every geometry has an `attributes` array. Crosswalks and poles in 
   - `ROI_POLYGON_DIRECTION_PAINT_RIGHT_FORWARD`
   - `ROI_POLYGON_DIRECTION_PAINT_LEFT_FORWARD`
   - `ROI_POLYGON_KEEP_CLEAR`
-- `traffic_signs.sign_class`:
+- `traffic_signs.sign_class`：
   - `OTHER`
   - `TRAFFIC_SIGN_REGULATORY_R1_STOP`
   - `TRAFFIC_SIGN_WARNING_W11_PEDESTRAIN_CROSSING`
@@ -205,17 +207,17 @@ Do not assume every geometry has an `attributes` array. Crosswalks and poles in 
   - `TRAFFIC_SIGN_REGULATORY_R3_RIGHT_ONLY`
   - `TRAFFIC_SIGN_REGULATORY_R5_NO_TRUCKS`
 
-### 3.6 Traffic-light geometry identity
+### 3.6 交通灯几何体标识
 
-Each traffic-light cuboid has an attribute named `feature_id`, encoded as a string in `text`. Use this `feature_id` to join static traffic-light geometry to the corresponding record in `aggregated_states.json` (see Section 7). Do not rely solely on array position when joining the two datasets.
+每个交通灯长方体都包含一个名为 `feature_id` 的属性，该属性以 `text` 字符串形式编码。使用此 `feature_id` 将静态交通灯几何体与 `aggregated_states.json` 中对应的记录关联起来（见第 7 节）。关联两个数据集时，不要仅依赖数组位置。
 
----
+------------------------------------------------------------------------
 
-## 4. Dynamic object annotations (JSON + CSV)
+## 4. 动态目标标注（JSON + CSV）
 
-### 4.1 Per-frame JSON structure
+### 4.1 逐帧 JSON 结构
 
-The `all_object_info` TAR contains 217 JSON files, one per 10 Hz object-observation frame. The root JSON object is a dictionary keyed by `tracking_id` (string). The ID is the dictionary key; it is not repeated as a field inside the object record.
+`all_object_info` TAR 包含 217 个 JSON 文件，每个文件对应一个 10 Hz 目标观测帧。根 JSON 对象是一个以 `tracking_id`（字符串）为键的字典。目标 ID 是字典键，不会在目标记录内部重复存储为字段。
 
 ```json
 {
@@ -233,183 +235,183 @@ The `all_object_info` TAR contains 217 JSON files, one per 10 Hz object-observat
 }
 ```
 
-The matrix values above are shortened for display; use the full precision values from the JSON file.
+以上矩阵数值为便于展示而进行了截短；实际使用时应读取 JSON 文件中的完整精度数值。
 
-| Field | Type | Definition |
-|---|---|---|
-| Dictionary key | string | `tracking_id` for this object in this frame. |
-| `object_type` | string | Object category. Observed values: `Car`, `Pedestrian`, `Truck`, `Cyclist`, `Others`. |
-| `object_is_moving` | boolean | Whether the object is marked as moving. |
-| `object_lwh` | array of 3 numbers | Object dimensions in `[length, width, height]` order. |
-| `object_to_world` | 4 × 4 numeric matrix | Homogeneous object-to-world transform. The upper-left `3 × 3` block is rotation; the last column `[0][3]`, `[1][3]`, `[2][3]` is the world position; the last row is `[0, 0, 0, 1]`. |
+| 字段               | 类型                  | 定义                                                                                                                                                     |
+|--------------------|-----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 字典键             | 字符串                | 该目标在当前帧中的 `tracking_id`。                                                                                                                       |
+| `object_type`      | 字符串                | 目标类别。观测到的值：`Car`、`Pedestrian`、`Truck`、`Cyclist`、`Others`。                                                                                |
+| `object_is_moving` | 布尔值                | 表示该目标是否被标记为运动状态。                                                                                                                         |
+| `object_lwh`       | 由 3 个数值组成的数组 | 目标尺寸，顺序为 `[length, width, height]`（长、宽、高）。                                                                                               |
+| `object_to_world`  | 4 × 4 数值矩阵        | 从目标坐标系到世界坐标系的齐次变换矩阵。左上角 `3 × 3` 区块为旋转矩阵；最后一列 `[0][3]`、`[1][3]`、`[2][3]` 为世界坐标位置；最后一行为 `[0, 0, 0, 1]`。 |
 
-The bundled fusion viewer interprets object dimensions and distances in meters. The transform is applied to column-vector points (`p_world = object_to_world × p_object`).
+随包提供的融合查看器将目标尺寸和距离解释为米。该变换作用于列向量形式的点（`p_world = object_to_world × p_object`）。
 
-### 4.2 Object CSV structure
+### 4.2 目标 CSV 结构
 
-File:
+文件路径：
 
 ```text
 data/rds_hq/all_object_info/all_object_info_observations.csv
 ```
 
-The CSV is a flattened table of the same object observations. It contains 16,288 data rows and 11 columns.
+该 CSV 是相同目标观测数据的扁平化表格，包含 16,288 条数据记录和 11 列。
 
-| Column | Type | Definition |
-|---|---|---|
-| `frame` | integer | 30 Hz timeline frame index; values are `0, 3, 6, ..., 648`. |
-| `time_seconds` | float | Observation timestamp in seconds; equals `frame / 30.0` in this clip. |
-| `tracking_id` | integer-like ID | Object tracking identifier. |
-| `object_type` | string | `Car`, `Pedestrian`, `Truck`, `Cyclist`, or `Others`. |
-| `object_is_moving` | boolean text | `True` or `False` in the CSV. Convert to a boolean when loading. |
-| `x` | float | Translation X from `object_to_world[0][3]`. |
-| `y` | float | Translation Y from `object_to_world[1][3]`. |
-| `z` | float | Translation Z from `object_to_world[2][3]`. |
-| `length` | float | Object length; corresponds to `object_lwh[0]`. |
-| `width` | float | Object width; corresponds to `object_lwh[1]`. |
-| `height` | float | Object height; corresponds to `object_lwh[2]`. |
+| 列名               | 类型       | 定义                                                  |
+|--------------------|------------|-------------------------------------------------------|
+| `frame`            | 整数       | 30 Hz 时间轴 Frame 索引；取值为 `0, 3, 6, ..., 648`。 |
+| `time_seconds`     | 浮点数     | 观测时间戳（秒）；在本 Clip 中等于 `frame / 30.0`。   |
+| `tracking_id`      | 类整数 ID  | 目标跟踪标识符。                                      |
+| `object_type`      | 字符串     | `Car`、`Pedestrian`、`Truck`、`Cyclist` 或 `Others`。 |
+| `object_is_moving` | 布尔值文本 | CSV 中为 `True` 或 `False`。加载时应转换为布尔值。    |
+| `x`                | 浮点数     | `object_to_world[0][3]` 中的 X 平移量。               |
+| `y`                | 浮点数     | `object_to_world[1][3]` 中的 Y 平移量。               |
+| `z`                | 浮点数     | `object_to_world[2][3]` 中的 Z 平移量。               |
+| `length`           | 浮点数     | 目标长度；对应 `object_lwh[0]`。                      |
+| `width`            | 浮点数     | 目标宽度；对应 `object_lwh[1]`。                      |
+| `height`           | 浮点数     | 目标高度；对应 `object_lwh[2]`。                      |
 
-Observed object statistics:
+观测到的目标统计信息：
 
-| Object type | Observation rows |
-|---|---:|
-| Car | 15,494 |
-| Pedestrian | 415 |
-| Truck | 205 |
-| Others | 163 |
-| Cyclist | 11 |
-| **Total** | **16,288** |
+| 目标类型   | 观测记录数 |
+|------------|-----------:|
+| Car        |     15,494 |
+| Pedestrian |        415 |
+| Truck      |        205 |
+| Others     |        163 |
+| Cyclist    |         11 |
+| **总计**   | **16,288** |
 
-There are 217 distinct observation frames and 320 distinct tracking IDs in the clip. The numeric tracking IDs range from 1 to 555; IDs are not a dense consecutive sequence.
+该 Clip 包含 217 个不同的观测帧和 320 个不同的 Tracking ID。数值型 Tracking ID 的范围为 1 至 555；ID 并非连续、密集排列。
 
-**CSV encoding note:** The supplied CSV files may include a UTF-8 BOM. Open them with `encoding="utf-8-sig"` to avoid a BOM prefix in the first column name.
+**CSV 编码说明：** 所提供的 CSV 文件可能包含 UTF-8 BOM。读取时请使用 `encoding="utf-8-sig"`，以避免第一列列名带有 BOM 前缀。
 
----
+------------------------------------------------------------------------
 
-## 5. Camera pose (NPY)
+## 5. 相机 Pose（NPY）
 
-Archive:
+归档文件：
 
 ```text
 data/rds_hq/pose/<clip_id>.tar
 ```
 
-The TAR contains 4,543 NPY files: 649 frames × 7 cameras.
+该 TAR 包含 4,543 个 NPY 文件，即 649 帧 × 7 个相机。
 
-### 5.1 File naming
+### 5.1 文件命名
 
 ```text
 <clip_id>.<frame:06d>.pose.<camera_name>.npy
 ```
 
-Example:
+示例：
 
 ```text
 <clip_id>.000000.pose.camera_front_wide_120fov.npy
 ```
 
-### 5.2 Array format
+### 5.2 数组格式
 
-| Property | Value |
-|---|---|
-| Shape | `(4, 4)` |
-| Data type | `float64` for 6 cameras; `float32` for `camera_front_tele_30fov` |
-| Matrix type | 4 × 4 homogeneous transform |
-| Last row | `[0, 0, 0, 1]` in the supplied data |
-| Transform direction | Camera-to-world, as used by the bundled pose/F-theta fusion viewer |
+| 属性     | 数值                                                                                            |
+|----------|-------------------------------------------------------------------------------------------------|
+| 形状     | `(4, 4)`                                                                                        |
+| 数据类型 | 6 个相机为 `float64`；`camera_front_tele_30fov` 为 `float32`                                    |
+| 矩阵类型 | 4 × 4 齐次变换矩阵                                                                              |
+| 最后一行 | 所提供数据中为 `[0, 0, 0, 1]`                                                                   |
+| 变换方向 | Camera-to-world（相机坐标系到世界坐标系），与随包提供的 Pose/F-Theta 融合查看器中的使用方式一致 |
 
-The matrix is stored as a normal 2D NumPy array. The bundled viewer uses its inverse to transform world points into camera coordinates. Its camera convention treats local camera `+Z` as the forward direction.
+矩阵以普通二维 NumPy 数组形式存储。随包提供的查看器会使用该矩阵的逆矩阵，将世界坐标点变换到相机坐标系。其相机坐标约定将相机局部坐标系的 `+Z` 方向视为前方。
 
-### 5.3 Camera names
+### 5.3 相机名称
 
-The following 7 camera names are present in both the pose and intrinsic archives:
+Pose 归档和内参归档中均包含以下 7 个相机名称：
 
-1. `camera_front_wide_120fov`
-2. `camera_front_tele_30fov`
-3. `camera_cross_left_120fov`
-4. `camera_cross_right_120fov`
-5. `camera_rear_left_70fov`
-6. `camera_rear_right_70fov`
-7. `camera_rear_tele_30fov`
+1.  `camera_front_wide_120fov`
+2.  `camera_front_tele_30fov`
+3.  `camera_cross_left_120fov`
+4.  `camera_cross_right_120fov`
+5.  `camera_rear_left_70fov`
+6.  `camera_rear_right_70fov`
+7.  `camera_rear_tele_30fov`
 
-Each camera has exactly 649 pose matrices, with frame indices `000000` through `000648`.
+每个相机恰好有 649 个 Pose 矩阵，Frame 索引从 `000000` 到 `000648`。
 
----
+------------------------------------------------------------------------
 
-## 6. F-theta camera intrinsic calibration (NPY + CSV)
+## 6. F-Theta 相机内参标定（NPY + CSV）
 
-Archive:
+归档文件：
 
 ```text
 data/rds_hq/ftheta_intrinsic/<clip_id>.tar
 ```
 
-The TAR contains 7 NPY files, one per camera. Each supplied NPY array has shape `(11,)` and data type `float64`.
+该 TAR 包含 7 个 NPY 文件，每个相机对应一个。所提供的每个 NPY 数组形状均为 `(11,)`，数据类型为 `float64`。
 
-### 6.1 NPY vector layout
+### 6.1 NPY 向量布局
 
-The 11 values are stored in this order:
+11 个数值按以下顺序存储：
 
-| Index | Parameter | Meaning |
-|---:|---|---|
-| 0 | `cx` | Principal-point X coordinate in pixels. |
-| 1 | `cy` | Principal-point Y coordinate in pixels. |
-| 2 | `width` | Image width in pixels. |
-| 3 | `height` | Image height in pixels. |
-| 4 | `p0` | F-theta polynomial coefficient for power 0. |
-| 5 | `p1` | F-theta polynomial coefficient for power 1. |
-| 6 | `p2` | F-theta polynomial coefficient for power 2. |
-| 7 | `p3` | F-theta polynomial coefficient for power 3. |
-| 8 | `p4` | F-theta polynomial coefficient for power 4. |
-| 9 | `p5` | F-theta polynomial coefficient for power 5. |
-| 10 | `is_bw_poly` | Direction flag: `1` = backward polynomial; `0` = forward polynomial. |
+| 索引 | 参数         | 含义                                                                                        |
+|-----:|--------------|---------------------------------------------------------------------------------------------|
+|    0 | `cx`         | 像素坐标中的主点 X 坐标。                                                                   |
+|    1 | `cy`         | 像素坐标中的主点 Y 坐标。                                                                   |
+|    2 | `width`      | 图像宽度，单位为像素。                                                                      |
+|    3 | `height`     | 图像高度，单位为像素。                                                                      |
+|    4 | `p0`         | F-Theta 多项式的 0 次幂系数。                                                               |
+|    5 | `p1`         | F-Theta 多项式的 1 次幂系数。                                                               |
+|    6 | `p2`         | F-Theta 多项式的 2 次幂系数。                                                               |
+|    7 | `p3`         | F-Theta 多项式的 3 次幂系数。                                                               |
+|    8 | `p4`         | F-Theta 多项式的 4 次幂系数。                                                               |
+|    9 | `p5`         | F-Theta 多项式的 5 次幂系数。                                                               |
+|   10 | `is_bw_poly` | 方向标志：`1` = backward polynomial（反向多项式）；`0` = forward polynomial（正向多项式）。 |
 
-The bundled viewer evaluates the polynomial as:
+随包提供的查看器按以下方式计算多项式：
 
 ```text
 P(x) = p0 + p1*x + p2*x^2 + p3*x^3 + p4*x^4 + p5*x^5
 ```
 
-For a backward polynomial, the viewer uses image radius as input and obtains the ray angle. For a forward polynomial, it uses ray angle as input and obtains image radius.
+对于反向多项式，查看器以图像半径作为输入，计算得到光线角度。对于正向多项式，查看器以光线角度作为输入，计算得到图像半径。
 
-### 6.2 Intrinsic summary CSV
+### 6.2 内参汇总 CSV
 
-File:
+文件路径：
 
 ```text
 data/rds_hq/ftheta_intrinsic/ftheta_intrinsic_summary.csv
 ```
 
-Columns:
+列名：
 
 ```text
 camera_name,cx,cy,width,height,is_bw_poly,p0,p1,p2,p3,p4,p5,c,d,e
 ```
 
-The CSV contains 7 camera rows. In addition to the 11 NPY values, it includes `c`, `d`, and `e`, which define the optional 2D linear correction matrix used by the bundled viewer:
+该 CSV 包含 7 行相机记录。除 11 个 NPY 数值外，还包含 `c`、`d` 和 `e`，它们定义了随包提供的查看器使用的可选二维线性修正矩阵：
 
 ```text
 A = [[c, d],
      [e, 1]]
 ```
 
-For this supplied clip, the CSV values are `c=1`, `d=0`, and `e=0` for all cameras (identity correction). The bundled parser also supports an optional 14-value NPY variant where `c`, `d`, and `e` are appended at indices 11–13; however, the NPY files in this delivered clip are all 11 values long.
+对于本次提供的 Clip，所有相机的 CSV 数值均为 `c=1`、`d=0`、`e=0`（即单位修正矩阵）。随包提供的解析器也支持一种可选的 14 值 NPY 格式，其中 `c`、`d` 和 `e` 附加在索引 11–13 处；但是，本次交付的 Clip 中所有 NPY 文件长度均为 11。
 
-All cameras in this clip have image dimensions `1924 × 1084`. The CSV should also be opened with `encoding="utf-8-sig"` because its first header field contains a UTF-8 BOM.
+本 Clip 中所有相机的图像尺寸均为 `1924 × 1084`。读取 CSV 时也应使用 `encoding="utf-8-sig"`，因为其第一个表头字段包含 UTF-8 BOM。
 
----
+------------------------------------------------------------------------
 
-## 7. Traffic-light states (JSON)
+## 7. 交通灯状态（JSON）
 
-Archive:
+归档文件：
 
 ```text
 data/rds_hq/3d_traffic_lights_lightnet_status/<clip_id>.tar
 ```
 
-The TAR contains one JSON file named `<clip_id>.aggregated_states.json`.
+该 TAR 包含一个 JSON 文件，文件名为 `<clip_id>.aggregated_states.json`。
 
-### 7.1 Top-level structure
+### 7.1 顶层结构
 
 ```json
 {
@@ -427,18 +429,18 @@ The TAR contains one JSON file named `<clip_id>.aggregated_states.json`.
 }
 ```
 
-The example state array is abbreviated. In the supplied file, every traffic-light `state` array contains 649 entries, one per 30 Hz frame.
+上面的状态数组为缩略示例。在所提供的文件中，每个交通灯的 `state` 数组都包含 649 个条目，每个条目对应一个 30 Hz Frame。
 
-| Field | Type | Meaning |
-|---|---|---|
-| `state_to_legacy_render_state` | object/dictionary | Maps each raw LightNet state string to a simplified render state. |
-| `traffic_light_states` | object/dictionary | Records keyed by string indices (`"0"` through `"43"` in this clip). |
-| `feature_id` | string | Traffic-light identity; join to `feature_id` on the static traffic-light geometry. |
-| `state` | array of strings | Raw state sequence indexed by 30 Hz frame. `state[0]` is frame 0; `state[648]` is frame 648. |
+| 字段                           | 类型       | 含义                                                                                      |
+|--------------------------------|------------|-------------------------------------------------------------------------------------------|
+| `state_to_legacy_render_state` | 对象/字典  | 将每种原始 LightNet 状态字符串映射为简化的渲染状态。                                      |
+| `traffic_light_states`         | 对象/字典  | 以字符串索引为键的记录；本 Clip 中索引范围为 `"0"` 至 `"43"`。                            |
+| `feature_id`                   | 字符串     | 交通灯标识；用于关联静态交通灯几何体中的 `feature_id`。                                   |
+| `state`                        | 字符串数组 | 原始状态序列，按 30 Hz Frame 索引。`state[0]` 对应 Frame 0；`state[648]` 对应 Frame 648。 |
 
-### 7.2 Raw states and simplified mapping
+### 7.2 原始状态及简化映射
 
-Raw states present in this clip:
+本 Clip 中存在的原始状态：
 
 - `green_left_arrow`
 - `green_right_arrow`
@@ -451,44 +453,44 @@ Raw states present in this clip:
 - `stateless`
 - `unknown`
 
-The supplied mapping groups them as follows:
+所提供的映射关系如下：
 
-| Raw state | Simplified state |
-|---|---|
-| `green_left_arrow` | `green` |
-| `green_right_arrow` | `green` |
-| `green_right_arrow_red_solid` | `green` |
-| `green_solid` | `green` |
-| `green_up_arrow` | `green` |
-| `red_left_arrow` | `red` |
-| `red_solid` | `red` |
-| `red_vru` | `red` |
-| `stateless` | `unknown` |
-| `unknown` | `unknown` |
+| 原始状态                      | 简化状态  |
+|-------------------------------|-----------|
+| `green_left_arrow`            | `green`   |
+| `green_right_arrow`           | `green`   |
+| `green_right_arrow_red_solid` | `green`   |
+| `green_solid`                 | `green`   |
+| `green_up_arrow`              | `green`   |
+| `red_left_arrow`              | `red`     |
+| `red_solid`                   | `red`     |
+| `red_vru`                     | `red`     |
+| `stateless`                   | `unknown` |
+| `unknown`                     | `unknown` |
 
-There is no raw `yellow` state in the supplied clip. A downstream consumer should preserve unknown/unmapped values rather than silently treating them as green or red.
+所提供的 Clip 中不存在原始 `yellow` 状态。下游使用方应保留未知/未映射的状态值，不要在未明确约定的情况下将其默认为 green 或 red。
 
----
+------------------------------------------------------------------------
 
-## 8. Data association rules
+## 8. 数据关联规则
 
-Use the following keys to align the streams:
+使用以下键对齐各数据流：
 
-1. **Clip identity:** all archives must use the same `<clip_id>`.
-2. **Camera identity:** match pose and intrinsic data by the exact `camera_name` suffix in the NPY filename.
-3. **Frame identity:** parse the six-digit frame token from pose and object JSON filenames as an integer.
-4. **Time:** calculate `time_seconds = frame_index / 30.0` for the common timeline.
-5. **Object-to-CSV association:** `tracking_id` is the object JSON dictionary key and the CSV `tracking_id` column. CSV `x/y/z` correspond to the translation column of `object_to_world`; CSV `length/width/height` correspond to `object_lwh`.
-6. **Traffic-light geometry-to-state association:** join by `feature_id`, not by the order of records in two JSON objects/arrays.
-7. **Object/pose synchronization:** object frames exist every 3 pose frames. Use the same frame index to match exact observations; if an application interpolates object positions between 10 Hz observations, interpolation is an application-level operation, not an additional raw data stream.
+1.  **Clip 标识：** 所有归档文件必须使用相同的 `<clip_id>`。
+2.  **相机标识：** 通过 NPY 文件名后缀中的精确 `camera_name` 匹配 Pose 和内参数据。
+3.  **Frame 标识：** 从 Pose 和目标 JSON 文件名中解析 6 位 Frame 字段，并转换为整数。
+4.  **时间：** 对公共时间轴使用 `time_seconds = frame_index / 30.0` 计算时间。
+5.  **目标与 CSV 的关联：** `tracking_id` 是目标 JSON 字典的键，也是 CSV 中的 `tracking_id` 列。CSV 的 `x/y/z` 对应 `object_to_world` 的平移列；CSV 的 `length/width/height` 对应 `object_lwh`。
+6.  **交通灯几何体与状态的关联：** 使用 `feature_id` 进行关联，不要依赖两个 JSON 对象/数组中的记录顺序。
+7.  **目标与 Pose 的时间同步：** 目标帧每隔 3 个 Pose 帧出现一次。精确观测应使用相同的 Frame 索引进行匹配；如果应用需要在 10 Hz 目标观测之间插值目标位置，该插值属于应用层操作，并不是额外的原始数据流。
 
----
+------------------------------------------------------------------------
 
-## 9. Python reading examples
+## 9. Python 读取示例
 
-The examples below use only standard Python plus NumPy. They read directly from TAR archives without extracting every member to disk.
+以下示例仅使用 Python 标准库和 NumPy。示例直接从 TAR 归档中读取成员文件，无需将所有成员解压到磁盘。
 
-### 9.1 Read a JSON member from a TAR
+### 9.1 从 TAR 中读取 JSON 成员
 
 ```python
 from pathlib import Path
@@ -525,7 +527,7 @@ map_data = read_json_from_tar(
 print("Lane-line labels:", len(map_data["labels"]))
 ```
 
-### 9.2 Read object frames from the object TAR
+### 9.2 从目标 TAR 中读取目标帧
 
 ```python
 import re
@@ -556,7 +558,7 @@ for tracking_id, obj in frame_0.items():
     print(tracking_id, obj["object_type"], xyz, obj["object_lwh"])
 ```
 
-### 9.3 Read pose and intrinsic NPY arrays
+### 9.3 读取 Pose 和内参 NPY 数组
 
 ```python
 import io
@@ -610,7 +612,7 @@ print("Pose:", pose_0.shape, pose_0.dtype)
 print("Intrinsic:", intrinsic.shape, intrinsic.dtype)
 ```
 
-### 9.4 Read the object observation CSV
+### 9.4 读取目标观测 CSV
 
 ```python
 import csv
@@ -626,43 +628,42 @@ for row in rows[:3]:
     print(frame, timestamp, xyz)
 ```
 
----
+------------------------------------------------------------------------
 
-## 10. Validation checklist
+## 10. 数据校验清单
 
-A reader implementation should be able to verify the following against this delivered clip:
+读取程序应能够针对本次交付的 Clip 验证以下内容：
 
-- [ ] All 12 component TAR archives can be opened as ordinary TAR files.
-- [ ] Each of the 8 static-map JSON files has a top-level `labels` array.
-- [ ] Static-map label counts match Section 3.3.
-- [ ] Dynamic-object TAR contains 217 frame JSON members: `000000`, `000003`, ..., `000648`.
-- [ ] Every object record contains `object_type`, `object_is_moving`, `object_lwh`, and `object_to_world`.
-- [ ] `object_lwh` has 3 positive values and `object_to_world` has shape `4 × 4` with homogeneous last row `[0, 0, 0, 1]`.
-- [ ] Object CSV contains 16,288 data rows and 217 distinct frame values.
-- [ ] For every CSV row, `time_seconds == frame / 30.0` (within floating-point tolerance).
-- [ ] Pose TAR contains 4,543 arrays: 649 frames for each of 7 cameras; every array is `4 × 4`.
-- [ ] Intrinsic TAR contains 7 arrays, each of shape `(11,)` for this clip.
-- [ ] Traffic-light state JSON contains 44 records, each with a 649-element `state` array.
-- [ ] Traffic-light state records can be joined to the 44 traffic-light geometries using `feature_id`.
+- [ ] 全部 12 个组件 TAR 归档均可作为普通 TAR 文件打开。
+- [ ] 8 个静态地图 JSON 文件的顶层均包含 `labels` 数组。
+- [ ] 静态地图标签数量与第 3.3 节一致。
+- [ ] 动态目标 TAR 包含 217 个帧 JSON 成员：`000000`、`000003`、...、`000648`。
+- [ ] 每条目标记录都包含 `object_type`、`object_is_moving`、`object_lwh` 和 `object_to_world`。
+- [ ] `object_lwh` 包含 3 个正数；`object_to_world` 的形状为 `4 × 4`，且齐次矩阵最后一行为 `[0, 0, 0, 1]`。
+- [ ] 目标 CSV 包含 16,288 条数据记录和 217 个不同的 Frame 值。
+- [ ] 对每条 CSV 记录，`time_seconds == frame / 30.0`（允许浮点误差）。
+- [ ] Pose TAR 包含 4,543 个数组：7 个相机各 649 帧；每个数组均为 `4 × 4`。
+- [ ] 内参 TAR 包含 7 个数组；对于本 Clip，每个数组的形状均为 `(11,)`。
+- [ ] 交通灯状态 JSON 包含 44 条记录，每条记录的 `state` 数组均有 649 个元素。
+- [ ] 可以使用 `feature_id` 将交通灯状态记录与 44 个交通灯几何体关联起来。
 
----
+------------------------------------------------------------------------
 
-## 11. Package limitations and items to confirm with the data producer
+## 11. 数据包限制及需要向数据提供方确认的事项
 
-The following points are not fully specified by the delivered package and should be confirmed before implementing a strict cross-system interface:
+交付的数据包未完全明确以下事项。在实现严格的跨系统接口之前，应向数据提供方确认：
 
-1. **World-frame definition:** the package provides 3D coordinates and camera-to-world matrices, but does not include a formal statement of the world-frame origin, handedness, or global axis orientation.
-2. **Coordinate units:** the bundled fusion viewer labels object dimensions and distances in meters. Confirm that the same unit convention applies to every map vertex and pose translation in the consuming system.
-3. **Static map identity:** most static-map label records do not expose a separate stable label ID in the supplied JSON. Traffic lights do expose `feature_id`; other components should not be assigned synthetic persistent IDs unless the producer defines an ID policy.
-4. **Missing sensor payloads:** no RGB frames or LiDAR point clouds are present. A consumer that requires image pixels or point-cloud geometry needs those streams supplied separately.
-5. **Interpolation policy:** raw object annotations are 10 Hz while pose and traffic-light states are 30 Hz. Any interpolation or hold-last-value behavior must be agreed at the application layer.
+1.  **世界坐标系定义：** 数据包提供了 3D 坐标和 Camera-to-world 矩阵，但没有正式说明世界坐标系原点、左右手系或全局坐标轴方向。
+2.  **坐标单位：** 随包提供的融合查看器将目标尺寸和距离标记为米。请确认所有地图顶点和 Pose 平移量在使用系统中是否也采用相同单位。
+3.  **静态地图标识：** 所提供的 JSON 中，大多数静态地图标签记录没有独立且稳定的标签 ID。交通灯包含 `feature_id`；除非数据提供方定义了 ID 规则，否则不应为其他组件自行分配合成的持久 ID。
+4.  **缺失的传感器数据：** 数据中没有 RGB 帧或 LiDAR 点云。需要图像像素或点云几何信息的使用方，必须另行获取这些数据流。
+5.  **插值策略：** 原始目标标注为 10 Hz，而 Pose 和交通灯状态为 30 Hz。任何插值或保持上一状态（hold-last-value）的行为，都必须在应用层明确约定。
 
----
+------------------------------------------------------------------------
 
-## 12. Included utilities (not part of the raw data schema)
+## 12. 随包提供的工具（不属于原始数据 Schema）
 
-- `rds_hq_4d_object_viewer.html`: browser-based viewer for the `all_object_info` TAR.
-- `rds_hq_pose_ftheta_object_fusion.html`: browser-based fusion viewer for object annotations, camera-to-world pose, and F-theta intrinsics. It can project 3D object boxes onto a calibrated F-theta image plane, but no RGB image is included in this package.
-- The supplied `.py` files are analysis/visualization scripts for map components, object observations, traffic-light states, and camera intrinsics.
-- PNG files are generated visualizations, not source RGB camera images.
-
+- `rds_hq_4d_object_viewer.html`：用于查看 `all_object_info` TAR 的浏览器端工具。
+- `rds_hq_pose_ftheta_object_fusion.html`：用于融合目标标注、Camera-to-world Pose 和 F-Theta 内参的浏览器端工具。该工具可将 3D 目标框投影到经过标定的 F-Theta 图像平面，但本数据包不包含 RGB 图像。
+- 随包提供的 `.py` 文件是用于地图组件、目标观测、交通灯状态和相机内参的分析/可视化脚本。
+- PNG 文件是生成的可视化结果，不是原始 RGB 相机图像。

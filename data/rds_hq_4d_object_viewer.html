@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RDS-HQ 4D Object Tracking Viewer</title>
+<style>
+:root{--bg:#0b1020;--panel:#111a2e;--panel2:#162139;--line:#273653;--text:#e8eefb;--muted:#8fa0bd;--accent:#68a7ff;--green:#54d6a0;--amber:#f4bd58;--red:#ff737d}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,Segoe UI,Microsoft YaHei,Arial,sans-serif}
+button,input,select{font:inherit}button{background:#1d2a44;border:1px solid #344767;color:var(--text);border-radius:8px;padding:8px 12px;cursor:pointer}button:hover{background:#263957}button:disabled{opacity:.4;cursor:not-allowed}.primary{background:#2767c5;border-color:#4389ed}.primary:hover{background:#3479dc}
+.app{height:100%;min-height:650px;display:grid;grid-template-rows:auto 1fr auto;gap:12px;padding:14px;max-width:1900px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:4px 2px}.brand{display:flex;align-items:center;gap:12px}.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#3989ed,#6a62dc);display:grid;place-items:center;font-weight:800;font-size:17px;box-shadow:0 6px 22px #2868bd55}.brand h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}.header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.file-label{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border-radius:8px;background:#2767c5;border:1px solid #4389ed;cursor:pointer;font-weight:600}.file-label input{display:none}.file-name{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px}
+main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:12px}.stage-panel,.side-panel,.timeline-panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;min-height:0}.stage-panel{display:grid;grid-template-rows:auto 1fr;overflow:hidden}.stage-toolbar{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid var(--line);gap:10px}.stage-title{font-weight:650}.stage-hint{font-size:11px;color:var(--muted)}.view-actions{display:flex;gap:6px}.view-actions button{padding:5px 9px;font-size:12px}.canvas-wrap{position:relative;min-height:0;background:radial-gradient(ellipse at 50% 40%,#172641 0%,#0d172a 62%,#0a1222 100%)}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}.canvas-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}.empty-card{pointer-events:auto;text-align:center;max-width:490px;padding:26px;border:1px dashed #435879;background:#111b2dcc;border-radius:15px;backdrop-filter:blur(8px)}.empty-card .big{font-size:34px;margin-bottom:10px}.empty-card h2{font-size:18px;margin:0 0 8px}.empty-card p{color:var(--muted);font-size:13px;margin:6px 0}.empty-card .pick{margin-top:14px;display:inline-flex}
+.side-panel{padding:14px;overflow:auto}.side-section{padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}.side-section:last-child{border:0;margin:0;padding:0}.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-weight:650}.section-head small{font-size:11px;color:var(--muted);font-weight:400}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}.metric{padding:10px;background:var(--panel2);border:1px solid #253653;border-radius:9px}.metric .v{font-size:21px;font-weight:750;letter-spacing:-.5px}.metric .k{font-size:11px;color:var(--muted);margin-top:2px}.info-list{display:grid;grid-template-columns:1fr auto;gap:7px 10px;font-size:12px}.info-list .k{color:var(--muted)}.info-list .v{font-variant-numeric:tabular-nums;text-align:right;max-width:160px;overflow-wrap:anywhere}.type-list{display:grid;gap:7px}.type-row{display:flex;align-items:center;gap:8px;font-size:12px}.type-row input{accent-color:#68a7ff}.swatch{width:9px;height:9px;border-radius:3px;flex:none}.type-row .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.type-row .count{color:var(--muted);font-variant-numeric:tabular-nums}.muted{color:var(--muted)}.note{font-size:11px;color:var(--muted);line-height:1.5}
+.timeline-panel{padding:12px 14px 10px;display:grid;gap:9px}.transport{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.transport .spacer{flex:1}.transport select{background:#1a2740;color:var(--text);border:1px solid #344767;border-radius:8px;padding:7px 9px}.time-readout{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:130px}.timeline-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}.timeline-row input{width:100%;accent-color:#68a7ff}.frame-label{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:130px;text-align:right}.toggles{display:flex;gap:12px;align-items:center;font-size:12px;color:var(--muted)}.toggles label{display:flex;align-items:center;gap:5px}.toggles input{accent-color:#68a7ff}
+.status{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:99px;background:#1b2a42;color:#a9bbd8;font-size:11px}.dot{width:7px;height:7px;border-radius:50%;background:#7184a5}.status.ready .dot{background:var(--green)}.status.warn .dot{background:var(--amber)}.status.error .dot{background:var(--red)}
+@media(max-width:900px){.app{height:auto;min-height:100%;grid-template-rows:auto minmax(520px,65vh) auto}.app main{grid-template-columns:1fr}.side-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.side-section{border:0;border-bottom:1px solid var(--line);margin:0}.stage-panel{min-height:500px}}
+@media(max-width:560px){.app{padding:8px;gap:8px}.brand p{display:none}.header-actions{justify-content:flex-end}.file-name{display:none}.side-panel{grid-template-columns:1fr}.stage-toolbar{padding:0 9px}.stage-hint{display:none}.view-actions button{padding:5px 7px}.timeline-row{grid-template-columns:1fr}.frame-label{text-align:left}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">4D</div>
+      <div><h1>RDS-HQ · 4D Object Tracking Viewer</h1><p>逐帧目标检测、三维包围盒与跨帧轨迹回放</p></div>
+    </div>
+    <div class="header-actions">
+      <span id="status" class="status"><span class="dot"></span><span id="statusText">等待加载 TAR 文件</span></span>
+      <span id="fileName" class="file-name">尚未选择文件</span>
+      <label class="file-label">选择 all_object_info.tar<input id="fileInput" type="file" accept=".tar,.tgz,.gz,application/x-tar,application/gzip" /></label>
+    </div>
+  </header>
+  <main>
+    <section class="stage-panel">
+      <div class="stage-toolbar">
+        <div><span class="stage-title">3D 场景视图</span> <span class="stage-hint">拖动旋转 · 滚轮缩放 · 双击重置</span></div>
+        <div class="view-actions">
+          <button id="view3d" class="primary">3D</button><button id="viewTop">俯视</button><button id="resetCamera">重置视角</button>
+        </div>
+      </div>
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="scene"></canvas>
+        <div class="canvas-overlay" id="emptyOverlay">
+          <div class="empty-card">
+            <div class="big">▱</div>
+            <h2>加载 RDS-HQ 目标跟踪数据</h2>
+            <p>选择本地 <b>all_object_info.tar</b>。页面会在浏览器本地解析 TAR 内的逐帧 JSON，不会上传文件。</p>
+            <p>加载后可播放目标运动、查看 3D Bounding Box，并按 Tracking ID 观察轨迹。</p>
+            <label class="file-label pick">选择 TAR 文件<input id="fileInput2" type="file" accept=".tar,.tgz,.gz,application/x-tar,application/gzip" /></label>
+          </div>
+        </div>
+      </div>
+    </section>
+    <aside class="side-panel">
+      <section class="side-section">
+        <div class="section-head">当前帧概览 <small id="frameTag">Frame —</small></div>
+        <div class="metrics">
+          <div class="metric"><div class="v" id="metricObjects">—</div><div class="k">当前目标数</div></div>
+          <div class="metric"><div class="v" id="metricTracks">—</div><div class="k">当前可见 Tracking ID</div></div>
+          <div class="metric"><div class="v" id="metricMoving">—</div><div class="k">标记为运动中</div></div>
+          <div class="metric"><div class="v" id="metricTypes">—</div><div class="k">目标类别数</div></div>
+        </div>
+      </section>
+      <section class="side-section">
+        <div class="section-head">选中目标 <small id="selectedTrackLabel">点击 3D 目标选择</small></div>
+        <div class="info-list">
+          <span class="k">Tracking ID</span><span class="v" id="objId">—</span>
+          <span class="k">类别</span><span class="v" id="objType">—</span>
+          <span class="k">运动状态</span><span class="v" id="objMoving">—</span>
+          <span class="k">世界坐标 X</span><span class="v" id="objX">—</span>
+          <span class="k">世界坐标 Y</span><span class="v" id="objY">—</span>
+          <span class="k">世界坐标 Z</span><span class="v" id="objZ">—</span>
+          <span class="k">长 × 宽 × 高</span><span class="v" id="objLwh">—</span>
+          <span class="k">轨迹观测帧数</span><span class="v" id="objObs">—</span>
+        </div>
+      </section>
+      <section class="side-section">
+        <div class="section-head">目标类别筛选 <small id="typeTotal">—</small></div>
+        <div id="typeFilters" class="type-list"><span class="note">加载数据后显示类别筛选。</span></div>
+      </section>
+      <section class="side-section">
+        <div class="section-head">数据集信息</div>
+        <div class="info-list">
+          <span class="k">读取 Frame 数</span><span class="v" id="infoFrames">—</span>
+          <span class="k">首 / 末 Frame</span><span class="v" id="infoRange">—</span>
+          <span class="k">目标观测总数</span><span class="v" id="infoObs">—</span>
+          <span class="k">唯一 Tracking ID</span><span class="v" id="infoIds">—</span>
+          <span class="k">无效记录</span><span class="v" id="infoInvalid">—</span>
+        </div>
+        <p class="note" style="margin:10px 0 0">时间轴按 TAR 文件中的 Frame 编号推进。默认按 30 FPS 将 Frame 编号换算为时间；同一 Tracking ID 在相邻采样帧之间进行位置与姿态插值。</p>
+      </section>
+    </aside>
+  </main>
+  <section class="timeline-panel">
+    <div class="transport">
+      <button id="prevFrame" title="上一采样帧">|◀</button>
+      <button id="playBtn" class="primary" disabled>▶ 播放</button>
+      <button id="nextFrame" title="下一采样帧">▶|</button>
+      <button id="stopBtn" disabled>停止</button>
+      <span class="spacer"></span>
+      <span class="time-readout" id="timeReadout">00:00.000 / 00:00.000</span>
+      <select id="speedSelect" aria-label="播放速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+    </div>
+    <div class="timeline-row">
+      <input id="timeline" type="range" min="0" max="0" step="1" value="0" disabled />
+      <span class="frame-label" id="frameReadout">Frame — / —</span>
+    </div>
+    <div class="toggles">
+      <label><input type="checkbox" id="showTrails" checked />显示历史轨迹</label>
+      <label><input type="checkbox" id="showLabels" />显示 Tracking ID</label>
+      <label><input type="checkbox" id="showGrid" checked />显示地面网格</label>
+      <label><input type="checkbox" id="loopPlayback" checked />循环播放</label>
+    </div>
+  </section>
+</div>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const canvas = $('scene');
+const ctx = canvas.getContext('2d');
+const state = {
+  frames: [], frameById: new Map(), tracks: new Map(), types: [], typeEnabled: new Map(),
+  currentFrame: 0, playing: false, lastTick: 0, speed: 1, fps: 30,
+  yaw: -0.78, pitch: 0.62, zoom: 1, target: [0,0,0], baseScale: 1,
+  bounds: null, selectedId: null, drag: null, lastRenderObjects: [],
+  showTrails: true, showLabels: false, showGrid: true, loop: true,
+  totalObservations: 0, invalid: 0, fileName: ''
+};
+const COLORS = ['#69a9ff','#ffb45f','#63d6ad','#d38cff','#ff7f91','#75d5e8','#d9d36b','#a9b8d0','#ff8fca','#a0df83','#c5a4ff','#ff9c70'];
+let resizeObserver;
+function setStatus(text, kind='') { $('statusText').textContent=text; $('status').className='status '+kind; }
+function fmtTime(seconds){if(!Number.isFinite(seconds))return '00:00.000';const m=Math.floor(seconds/60),s=seconds-m*60;return `${String(m).padStart(2,'0')}:${s.toFixed(3).padStart(6,'0')}`;}
+function basename(path){return path.split('/').pop().split('\\').pop();}
+function readAscii(bytes,start,len){let end=start;while(end<start+len&&bytes[end]!==0)end++;return new TextDecoder().decode(bytes.subarray(start,end));}
+function parseTarSize(bytes,offset){const raw=readAscii(bytes,offset,12).trim().replace(/\0/g,'');if(!raw)return 0;if(raw.charCodeAt(0)&0x80){let n=0;for(let i=1;i<12;i++)n=n*256+bytes[offset+i];return n;}return parseInt(raw,8)||0;}
+async function maybeDecompress(buffer){const b=new Uint8Array(buffer);if(b[0]===0x1f&&b[1]===0x8b){if(!('DecompressionStream' in window))throw new Error('当前浏览器不支持 gzip 解压，请使用新版 Edge 或 Chrome。');const stream=new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(stream).arrayBuffer();}return buffer;}
+async function extractTarJson(file){
+  let buffer=await maybeDecompress(await file.arrayBuffer());
+  const bytes=new Uint8Array(buffer), decoder=new TextDecoder('utf-8');
+  let offset=0, entries=[], longName=null, guard=0;
+  while(offset+512<=bytes.length&&guard++<200000){
+    const header=bytes.subarray(offset,offset+512);
+    if(header.every(v=>v===0))break;
+    let name=readAscii(bytes,offset,100), prefix=readAscii(bytes,offset+345,155);
+    if(prefix)name=prefix+'/'+name;
+    const size=parseTarSize(bytes,offset+124), type=String.fromCharCode(bytes[offset+156]||48);
+    const dataStart=offset+512;
+    if(size<0||dataStart+size>bytes.length)throw new Error('TAR 文件结构异常：成员大小超出文件范围。');
+    if(type==='L') { longName=decoder.decode(bytes.subarray(dataStart,dataStart+size)).replace(/\0.*$/s,'').trim(); }
+    else {
+      if(longName){name=longName;longName=null;}
+      if((type==='0'||type==='\0'||type==='7')&&name.toLowerCase().endsWith('.json'))entries.push({name,bytes:bytes.subarray(dataStart,dataStart+size)});
+    }
+    offset=dataStart+Math.ceil(size/512)*512;
+  }
+  if(!entries.length)throw new Error('TAR 内没有找到 JSON 文件。');
+  const matched=entries.map(e=>{const base=basename(e.name);let m=base.match(/(\d+)\.all_object_info\.json$/i);if(!m)m=base.match(/(\d+).*all_object_info.*\.json$/i);return m?{...e,frame:Number(m[1])}:null;}).filter(Boolean);
+  if(!matched.length){const names=entries.slice(0,8).map(e=>e.name).join('\n');throw new Error('没有找到帧文件名格式为 XXXXX.all_object_info.json 的 JSON。检测到的文件：\n'+names);}
+  matched.sort((a,b)=>a.frame-b.frame);
+  const unique=new Set();
+  const frames=[];let invalidRecords=0;
+  for(const entry of matched){
+    if(unique.has(entry.frame))throw new Error('发现重复 Frame 编号：'+entry.frame);
+    unique.add(entry.frame);
+    let json;
+    try{json=JSON.parse(decoder.decode(entry.bytes).replace(/^\uFEFF/,''));}catch(e){throw new Error(`JSON 解析失败：${entry.name}\n${e.message}`);}
+    let objectMap=json;
+    if(json&&typeof json==='object'&&!Array.isArray(json)){
+      if(json.objects&&typeof json.objects==='object')objectMap=json.objects;
+      else if(json.all_object_info&&typeof json.all_object_info==='object')objectMap=json.all_object_info;
+    }
+    if(!objectMap||typeof objectMap!=='object'||Array.isArray(objectMap))objectMap={};
+    const objects=[];
+    for(const [id,obj] of Object.entries(objectMap)){
+      if(!obj||typeof obj!=='object'||!obj.object_to_world||!obj.object_lwh)continue;
+      const mat=obj.object_to_world.map(row=>Array.isArray(row)?row.map(Number):[]);
+      const lwh=Array.isArray(obj.object_lwh)?obj.object_lwh.map(Number):[];
+      if(mat.length!==4||mat.some(r=>r.length!==4)||lwh.length!==3||!mat.flat().every(Number.isFinite)||!lwh.every(Number.isFinite)||lwh.some(v=>v<=0)){invalidRecords++;continue;}
+      const R=mat.slice(0,3).map(r=>r.slice(0,3));
+      const center=[mat[0][3],mat[1][3],mat[2][3]];
+      if(!center.every(Number.isFinite)){invalidRecords++;continue;}
+      objects.push({id:String(id),type:String(obj.object_type??'UNKNOWN'),moving:typeof obj.object_is_moving==='boolean'?obj.object_is_moving:null,mat,R,center,lwh});
+    }
+    frames.push({index:entry.frame,objects,name:entry.name});
+  }
+  return {frames,invalidRecords};
+}
+function qFromMatrix(m){
+  const m00=m[0][0],m01=m[0][1],m02=m[0][2],m10=m[1][0],m11=m[1][1],m12=m[1][2],m20=m[2][0],m21=m[2][1],m22=m[2][2];
+  const trace=m00+m11+m22;let x,y,z,w;
+  if(trace>0){const s=Math.sqrt(trace+1)*2;w=.25*s;x=(m21-m12)/s;y=(m02-m20)/s;z=(m10-m01)/s;}
+  else if(m00>m11&&m00>m22){const s=Math.sqrt(1+m00-m11-m22)*2;w=(m21-m12)/s;x=.25*s;y=(m01+m10)/s;z=(m02+m20)/s;}
+  else if(m11>m22){const s=Math.sqrt(1+m11-m00-m22)*2;w=(m02-m20)/s;x=(m01+m10)/s;y=.25*s;z=(m12+m21)/s;}
+  else{const s=Math.sqrt(1+m22-m00-m11)*2;w=(m10-m01)/s;x=(m02+m20)/s;y=(m12+m21)/s;z=.25*s;}
+  return [x,y,z,w];
+}
+function qSlerp(a,b,t){let dot=a.reduce((s,v,i)=>s+v*b[i],0);if(dot<0){b=b.map(v=>-v);dot=-dot;}if(dot>.9995){const q=a.map((v,i)=>v+t*(b[i]-v));const n=Math.hypot(...q)||1;return q.map(v=>v/n);}const theta=Math.acos(Math.max(-1,Math.min(1,dot))),sin=Math.sin(theta);const wa=Math.sin((1-t)*theta)/sin,wb=Math.sin(t*theta)/sin;return a.map((v,i)=>wa*v+wb*b[i]);}
+function matrixFromQ(q){const [x,y,z,w]=q;return [[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]];}
+function lerp(a,b,t){return a+(b-a)*t;}
+function interpolateObject(a,b,t){const q=qSlerp(qFromMatrix(a.R),qFromMatrix(b.R),t);return {id:a.id,type:t<.5?a.type:b.type,moving:t<.5?a.moving:b.moving,center:a.center.map((v,i)=>lerp(v,b.center[i],t)),lwh:a.lwh.map((v,i)=>lerp(v,b.lwh[i],t)),R:matrixFromQ(q),alpha:1};}
+function allBounds(frames){let min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];for(const f of frames)for(const o of f.objects){const radius=Math.hypot(...o.lwh)/2;for(let i=0;i<3;i++){min[i]=Math.min(min[i],o.center[i]-radius);max[i]=Math.max(max[i],o.center[i]+radius);}}if(!Number.isFinite(min[0]))return {min:[-10,-10,0],max:[10,10,5]};return {min,max};}
+function setupData(frames,file,invalidRecords=0){
+  state.frames=frames;state.invalid=invalidRecords;state.frameById=new Map(frames.map((f,i)=>[f.index,i]));state.tracks=new Map();state.types=[];state.typeEnabled=new Map();state.totalObservations=0;
+  const types=new Set();
+  for(const f of frames)for(const o of f.objects){types.add(o.type);state.totalObservations++;if(!state.tracks.has(o.id))state.tracks.set(o.id,[]);state.tracks.get(o.id).push({frame:f.index,...o});}
+  state.types=[...types].sort();state.types.forEach((t,i)=>state.typeEnabled.set(t,true));
+  state.bounds=allBounds(frames);state.target=state.bounds.min.map((v,i)=>(v+state.bounds.max[i])/2);
+  const span=state.bounds.max.map((v,i)=>v-state.bounds.min[i]);state.baseScale=Math.max(...span,10);
+  state.currentFrame=frames[0].index;state.selectedId=null;state.fileName=file.name;
+  $('fileName').textContent=file.name;$('fileName').title=file.name;$('emptyOverlay').style.display='none';
+  $('timeline').disabled=false;$('timeline').min=frames[0].index;$('timeline').max=frames[frames.length-1].index;$('timeline').step=1;$('timeline').value=state.currentFrame;
+  $('playBtn').disabled=false;$('stopBtn').disabled=false;$('prevFrame').disabled=false;$('nextFrame').disabled=false;
+  $('infoFrames').textContent=frames.length;$('infoRange').textContent=`${frames[0].index} / ${frames.at(-1).index}`;$('infoObs').textContent=state.totalObservations.toLocaleString();$('infoIds').textContent=state.tracks.size.toLocaleString();$('infoInvalid').textContent=state.invalid;
+  $('typeTotal').textContent=state.types.length+' 类';renderTypeFilters();resetCamera();updateFrameUI();setStatus(`已加载 ${frames.length} 帧`,'ready');
+}
+function renderTypeFilters(){const wrap=$('typeFilters');wrap.innerHTML='';state.types.forEach((type,i)=>{const row=document.createElement('label');row.className='type-row';const cb=document.createElement('input');cb.type='checkbox';cb.checked=true;cb.addEventListener('change',()=>{state.typeEnabled.set(type,cb.checked);render();});const sw=document.createElement('span');sw.className='swatch';sw.style.background=COLORS[i%COLORS.length];const name=document.createElement('span');name.className='name';name.textContent=type;const count=document.createElement('span');count.className='count';count.textContent=state.tracks.size?([...state.tracks.values()].reduce((n,arr)=>n+arr.filter(x=>x.type===type).length,0)).toLocaleString():'';row.append(cb,sw,name,count);wrap.append(row);});}
+function getFramePair(frameValue){const fs=state.frames;if(frameValue<=fs[0].index)return [fs[0],fs[0],0];if(frameValue>=fs.at(-1).index)return [fs.at(-1),fs.at(-1),0];let lo=0,hi=fs.length-1;while(lo+1<hi){const mid=(lo+hi)>>1;if(fs[mid].index<=frameValue)lo=mid;else hi=mid;}const a=fs[lo],b=fs[hi],t=(frameValue-a.index)/(b.index-a.index);return [a,b,t];}
+function getObjectsAt(frameValue){const [fa,fb,t]=getFramePair(frameValue);const A=new Map(fa.objects.map(o=>[o.id,o])),B=new Map(fb.objects.map(o=>[o.id,o]));const ids=new Set([...A.keys(),...B.keys()]);const out=[];for(const id of ids){const a=A.get(id),b=B.get(id);let o;if(a&&b)o=interpolateObject(a,b,t);else if(a)o={...a,alpha:1-t};else o={...b,alpha:t};if(!state.typeEnabled.get(o.type))continue;out.push(o);}return out;}
+function colorForType(type){const i=state.types.indexOf(type);return COLORS[(i<0?0:i)%COLORS.length];}
+function cornersFor(o){const [L,W,H]=o.lwh;const local=[[-L/2,-W/2,-H/2],[L/2,-W/2,-H/2],[L/2,W/2,-H/2],[-L/2,W/2,-H/2],[-L/2,-W/2,H/2],[L/2,-W/2,H/2],[L/2,W/2,H/2],[-L/2,W/2,H/2]];return local.map(p=>[0,1,2].map(i=>o.center[i]+o.R[i][0]*p[0]+o.R[i][1]*p[1]+o.R[i][2]*p[2]));}
+function cameraBasis(){const y=state.yaw,p=state.pitch;const toCam=[Math.cos(p)*Math.cos(y),Math.cos(p)*Math.sin(y),Math.sin(p)];const right=[-Math.sin(y),Math.cos(y),0];const up=[-Math.sin(p)*Math.cos(y),-Math.sin(p)*Math.sin(y),Math.cos(p)];return {toCam,right,up};}
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+function project(p,w,h){const {toCam,right,up}=cameraBasis(),rel=p.map((v,i)=>v-state.target[i]);const x=dot(rel,right),y=dot(rel,up),depth=dot(rel,toCam);const scale=Math.min(w,h)*.82/(state.baseScale||10)*state.zoom;return {x:w/2+x*scale,y:h/2-y*scale,depth,scale};}
+function drawGrid(w,h){if(!state.showGrid||!state.bounds)return;const min=state.bounds.min,max=state.bounds.max;const span=Math.max(max[0]-min[0],max[1]-min[1],20);const step=span>120?20:span>50?10:5;const z=min[2];ctx.save();ctx.lineWidth=1;ctx.strokeStyle='rgba(112,145,190,.17)';for(let x=Math.floor(min[0]/step)*step;x<=max[0]+step;x+=step){const a=project([x,min[1]-step,z],w,h),b=project([x,max[1]+step,z],w,h);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}for(let y=Math.floor(min[1]/step)*step;y<=max[1]+step;y+=step){const a=project([min[0]-step,y,z],w,h),b=project([max[0]+step,y,z],w,h);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}ctx.restore();}
+function drawAxes(w,h){const o=project(state.target,w,h),len=Math.max(3,state.baseScale*.12);const axes=[{v:[len,0,0],c:'#ff777f',t:'X'},{v:[0,len,0],c:'#57d6a0',t:'Y'},{v:[0,0,len],c:'#70adff',t:'Z'}];ctx.save();ctx.lineWidth=2;ctx.font='11px Segoe UI, sans-serif';for(const a of axes){const p=project(state.target.map((v,i)=>v+a.v[i]),w,h);ctx.strokeStyle=a.c;ctx.fillStyle=a.c;ctx.beginPath();ctx.moveTo(o.x,o.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.fillText(a.t,p.x+4,p.y-4);}ctx.restore();}
+const EDGES=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+function drawTrail(id,currentFrame,w,h,color){if(!state.showTrails)return;const track=state.tracks.get(id);if(!track||track.length<2)return;const past=track.filter(o=>o.frame<=currentFrame&&o.frame>=currentFrame-Math.max(30,(state.frames.at(-1).index-state.frames[0].index)*.22));if(past.length<2)return;ctx.save();ctx.strokeStyle=color;ctx.globalAlpha=.42;ctx.lineWidth=1.8;ctx.beginPath();past.forEach((o,i)=>{const p=project(o.center,w,h);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.stroke();ctx.restore();}
+function drawObject(o,w,h){const color=colorForType(o.type),corners=cornersFor(o),ps=corners.map(p=>project(p,w,h));const center=project(o.center,w,h);const alpha=Math.max(.12,Math.min(1,o.alpha??1));ctx.save();ctx.globalAlpha=alpha;
+  // translucent top and side faces
+  const faces=[[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]];
+  ctx.fillStyle=color;ctx.globalAlpha=alpha*.10;for(const face of faces){ctx.beginPath();face.forEach((idx,i)=>{const p=ps[idx];if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.closePath();ctx.fill();}
+  ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=state.selectedId===o.id?2.8:1.45;ctx.shadowColor=color;ctx.shadowBlur=state.selectedId===o.id?10:0;
+  for(const [a,b] of EDGES){ctx.beginPath();ctx.moveTo(ps[a].x,ps[a].y);ctx.lineTo(ps[b].x,ps[b].y);ctx.stroke();}
+  ctx.shadowBlur=0;ctx.fillStyle=color;ctx.beginPath();ctx.arc(center.x,center.y,state.selectedId===o.id?4:2.4,0,Math.PI*2);ctx.fill();
+  if(state.showLabels||state.selectedId===o.id){ctx.font=state.selectedId===o.id?'bold 11px Segoe UI':'10px Segoe UI';ctx.fillStyle='#eaf2ff';ctx.strokeStyle='#0a1222';ctx.lineWidth=3;const label=`${o.type} · ${o.id}`;ctx.strokeText(label,center.x+7,center.y-7);ctx.fillText(label,center.x+7,center.y-7);}
+  ctx.restore();return {id:o.id,x:center.x,y:center.y,depth:center.depth};}
+function render(){const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}ctx.setTransform(dpr,0,0,dpr,0,0);const cw=rect.width,ch=rect.height;ctx.clearRect(0,0,cw,ch);if(!state.frames.length){return;}drawGrid(cw,ch);const objects=getObjectsAt(state.currentFrame);state.lastRenderObjects=[];for(const o of objects)drawTrail(o.id,state.currentFrame,cw,ch,colorForType(o.type));const sorted=objects.slice().sort((a,b)=>project(a.center,cw,ch).depth-project(b.center,cw,ch).depth);for(const o of sorted){const hit=drawObject(o,cw,ch);state.lastRenderObjects.push(hit);}drawAxes(cw,ch);updateMetrics(objects);}
+function updateMetrics(objects){$('frameTag').textContent='Frame '+Math.round(state.currentFrame);$('metricObjects').textContent=objects.length;$('metricTracks').textContent=objects.length;$('metricMoving').textContent=objects.filter(o=>o.moving===true).length;$('metricTypes').textContent=new Set(objects.map(o=>o.type)).size;$('frameReadout').textContent=`Frame ${Math.round(state.currentFrame)} / ${state.frames.at(-1).index}`;const duration=(state.frames.at(-1).index-state.frames[0].index)/state.fps;$('timeReadout').textContent=`${fmtTime((state.currentFrame-state.frames[0].index)/state.fps)} / ${fmtTime(duration)}`;}
+function updateSelectedInfo(){const id=state.selectedId;if(!id){$('selectedTrackLabel').textContent='点击 3D 目标选择';['objId','objType','objMoving','objX','objY','objZ','objLwh','objObs'].forEach(k=>$(k).textContent='—');return;}const track=state.tracks.get(id);if(!track){return;}const [a,b,t]=getTrackAt(id,state.currentFrame);const o=a&&b?interpolateObject(a,b,t):(a||b);if(!o)return;$('selectedTrackLabel').textContent='已选中';$('objId').textContent=id;$('objType').textContent=o.type;$('objMoving').textContent=o.moving===true?'Moving':o.moving===false?'Not moving':'Unknown';$('objX').textContent=o.center[0].toFixed(3)+' m';$('objY').textContent=o.center[1].toFixed(3)+' m';$('objZ').textContent=o.center[2].toFixed(3)+' m';$('objLwh').textContent=o.lwh.map(v=>v.toFixed(2)).join(' × ')+' m';$('objObs').textContent=track.length;}
+function getTrackAt(id,frame){const track=state.tracks.get(id);if(!track?.length)return [null,null,0];if(frame<=track[0].frame)return [track[0],track[0],0];if(frame>=track.at(-1).frame)return [track.at(-1),track.at(-1),0];let lo=0,hi=track.length-1;while(lo+1<hi){const m=(lo+hi)>>1;if(track[m].frame<=frame)lo=m;else hi=m;}return [track[lo],track[hi],(frame-track[lo].frame)/(track[hi].frame-track[lo].frame)];}
+function updateFrameUI(){if(!state.frames.length)return;$('timeline').value=state.currentFrame;render();updateSelectedInfo();}
+function resetCamera(){if(!state.bounds)return;state.yaw=-.78;state.pitch=.62;state.zoom=1;state.target=state.bounds.min.map((v,i)=>(v+state.bounds.max[i])/2);render();}
+function setFrame(v){if(!state.frames.length)return;state.currentFrame=Math.max(state.frames[0].index,Math.min(state.frames.at(-1).index,Number(v)));updateFrameUI();}
+function nearestFrameStep(direction){const i=state.frames.findIndex(f=>f.index>=state.currentFrame);if(direction<0){const j=state.frames.findIndex(f=>f.index>=state.currentFrame);return state.frames[Math.max(0,(j<0?state.frames.length-1:j)-(state.frames[j]?.index===state.currentFrame?1:1))].index;}const j=state.frames.findIndex(f=>f.index>state.currentFrame);return state.frames[j<0?state.frames.length-1:j].index;}
+function play(){if(!state.frames.length)return;state.playing=true;state.lastTick=0;$('playBtn').textContent='❚❚ 暂停';}
+function pause(){state.playing=false;$('playBtn').textContent='▶ 播放';}
+function tick(ts){if(state.playing&&state.frames.length){if(!state.lastTick)state.lastTick=ts;const dt=Math.min((ts-state.lastTick)/1000,.1);state.lastTick=ts;let next=state.currentFrame+dt*state.fps*state.speed;const end=state.frames.at(-1).index;if(next>end){if(state.loop)next=state.frames[0].index;else{next=end;pause();}}state.currentFrame=next;$('timeline').value=next;render();updateSelectedInfo();}requestAnimationFrame(tick);}
+function pointerDown(e){canvas.setPointerCapture(e.pointerId);state.drag={x:e.clientX,y:e.clientY,yaw:state.yaw,pitch:state.pitch,moved:false};}
+function pointerMove(e){if(!state.drag)return;const dx=e.clientX-state.drag.x,dy=e.clientY-state.drag.y;if(Math.abs(dx)+Math.abs(dy)>3)state.drag.moved=true;state.yaw=state.drag.yaw-dx*.008;state.pitch=Math.max(-.05,Math.min(1.48,state.drag.pitch+dy*.006));render();}
+function pointerUp(e){if(!state.drag)return;const moved=state.drag.moved;state.drag=null;if(!moved){const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;let best=null,dist=18;for(const p of state.lastRenderObjects){const d=Math.hypot(p.x-x,p.y-y);if(d<dist){dist=d;best=p;}}state.selectedId=best?.id||null;updateFrameUI();}}
+function wheel(e){e.preventDefault();state.zoom=Math.max(.25,Math.min(5,state.zoom*Math.exp(-e.deltaY*.001)));render();}
+async function loadFile(file){if(!file)return;pause();setStatus('正在读取 TAR…');$('fileName').textContent=file.name;try{const parsed=await extractTarJson(file);setupData(parsed.frames,file,parsed.invalidRecords);render();}catch(err){console.error(err);setStatus('加载失败','error');$('emptyOverlay').style.display='flex';$('emptyOverlay').querySelector('h2').textContent='数据加载失败';$('emptyOverlay').querySelectorAll('p')[0].textContent=err.message;}}
+$('fileInput').addEventListener('change',e=>loadFile(e.target.files[0]));$('fileInput2').addEventListener('change',e=>loadFile(e.target.files[0]));
+$('playBtn').addEventListener('click',()=>state.playing?pause():play());$('stopBtn').addEventListener('click',()=>{pause();if(state.frames.length)setFrame(state.frames[0].index);});$('prevFrame').addEventListener('click',()=>{pause();setFrame(nearestFrameStep(-1));});$('nextFrame').addEventListener('click',()=>{pause();setFrame(nearestFrameStep(1));});$('timeline').addEventListener('input',e=>{pause();setFrame(e.target.value);});$('speedSelect').addEventListener('change',e=>state.speed=Number(e.target.value));
+$('showTrails').addEventListener('change',e=>{state.showTrails=e.target.checked;render();});$('showLabels').addEventListener('change',e=>{state.showLabels=e.target.checked;render();});$('showGrid').addEventListener('change',e=>{state.showGrid=e.target.checked;render();});$('loopPlayback').addEventListener('change',e=>state.loop=e.target.checked);
+$('resetCamera').addEventListener('click',resetCamera);$('view3d').addEventListener('click',()=>{state.pitch=.62;state.yaw=-.78;render();$('view3d').classList.add('primary');$('viewTop').classList.remove('primary');});$('viewTop').addEventListener('click',()=>{state.pitch=1.48;state.yaw=-.78;render();$('viewTop').classList.add('primary');$('view3d').classList.remove('primary');});
+canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',()=>state.drag=null);canvas.addEventListener('wheel',wheel,{passive:false});canvas.addEventListener('dblclick',resetCamera);
+if('ResizeObserver'in window){resizeObserver=new ResizeObserver(()=>render());resizeObserver.observe($('canvasWrap'));}else window.addEventListener('resize',render);
+requestAnimationFrame(tick);render();
+})();
+</script>
+</body>
+</html>
