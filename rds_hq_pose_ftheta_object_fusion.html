@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>RDS-HQ 4D Camera Projection Viewer</title>
+<style>
+:root{--bg:#0b1020;--panel:#121a2c;--panel2:#172238;--line:#26344d;--text:#e7edf7;--muted:#9aabc4;--accent:#66d9ef;--green:#4ade80;--amber:#fbbf24;--red:#fb7185}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#09101d,#101a2d 55%,#0a1221);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+header{padding:20px 24px 14px;border-bottom:1px solid var(--line);background:rgba(8,14,27,.82);position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
+h1{font-size:21px;margin:0 0 5px;letter-spacing:.2px}header p{margin:0;color:var(--muted);font-size:12px}
+main{max-width:1600px;margin:0 auto;padding:18px;display:grid;gap:14px}
+.panel{background:rgba(18,26,44,.94);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.section-title{font-size:13px;font-weight:700;margin:0 0 10px;color:#dbeafe;letter-spacing:.3px}
+.upload-grid{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:10px}
+.filebox{border:1px dashed #405270;border-radius:10px;padding:12px;background:#0d1628;min-width:0}.filebox label{display:block;font-weight:650;margin-bottom:7px}.filebox small{display:block;color:var(--muted);font-size:11px;margin-top:6px;overflow-wrap:anywhere}
+input[type=file]{width:100%;font-size:11px;color:var(--muted)}
+button,select,input[type=number]{background:#1b2942;color:var(--text);border:1px solid #3a4b69;border-radius:8px;padding:8px 10px;font:inherit}button{cursor:pointer;font-weight:650}button:hover{background:#253957}button.primary{background:#0d7490;border-color:#0d9ab7}button.primary:hover{background:#0e879f}button:disabled{opacity:.45;cursor:not-allowed}
+.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.toolbar label{color:var(--muted);font-size:12px}.toolbar select,.toolbar input{min-width:88px}
+.status{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.chip{border:1px solid var(--line);background:#0d1628;border-radius:999px;padding:5px 9px;font-size:11px;color:var(--muted)}.chip strong{color:var(--text);font-weight:700}
+.notice{padding:9px 11px;border-radius:9px;background:rgba(102,217,239,.08);border:1px solid rgba(102,217,239,.22);color:#c8eaf3;font-size:12px;margin-top:10px}.notice.warn{background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.25);color:#fce7a4}.notice.error{background:rgba(251,113,133,.08);border-color:rgba(251,113,133,.25);color:#fecdd3}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,.9fr);gap:14px;align-items:start}.view-panel{min-width:0}.canvas-wrap{position:relative;background:#050a13;border:1px solid #26344d;border-radius:10px;overflow:hidden;min-height:250px;display:flex;align-items:center;justify-content:center}.canvas-wrap canvas{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain}
+.side-stack{display:grid;gap:14px}.world-wrap{background:#050a13;border:1px solid #26344d;border-radius:10px;overflow:hidden}.world-wrap canvas{width:100%;height:330px;display:block}
+.controls{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;margin-top:12px}.controls input[type=range]{width:100%;accent-color:var(--accent)}.time-readout{font-variant-numeric:tabular-nums;color:#dbeafe;font-size:12px;white-space:nowrap}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;color:var(--muted);font-size:11px}.legend span{display:inline-flex;align-items:center;gap:5px}.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.metric{background:#0d1628;border:1px solid var(--line);border-radius:9px;padding:9px}.metric b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.metric small{color:var(--muted);font-size:10px}
+.object-list{max-height:290px;overflow:auto;border:1px solid var(--line);border-radius:9px}.object-row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 9px;border-bottom:1px solid rgba(38,52,77,.7);cursor:pointer}.object-row:last-child{border-bottom:0}.object-row:hover,.object-row.selected{background:#1b2942}.object-row .name{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.object-row small{display:block;color:var(--muted);font-size:10px}.object-row .distance{font-variant-numeric:tabular-nums;color:#cbd5e1;font-size:11px}
+.detail{font-size:12px;color:var(--muted);line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;min-height:80px}
+footer{max-width:1600px;margin:0 auto;padding:0 18px 22px;color:#71829d;font-size:11px}
+@media(max-width:1050px){.upload-grid{grid-template-columns:repeat(2,minmax(180px,1fr))}.layout{grid-template-columns:1fr}.world-wrap canvas{height:280px}}
+@media(max-width:580px){main{padding:10px}.upload-grid{grid-template-columns:1fr}.controls{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}header{padding:14px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>RDS-HQ · 4D Camera Projection Viewer</h1>
+  <p>融合 pose + ftheta_intrinsic + all_object_info · 浏览器本地解析 · 3D 世界坐标 → F-Theta 鱼眼图像投影</p>
+</header>
+<main>
+  <section class="panel">
+    <h2 class="section-title">1. 加载三个 TAR 数据文件</h2>
+    <div class="upload-grid">
+      <div class="filebox"><label for="objectsFile">all_object_info.tar</label><input id="objectsFile" type="file" accept=".tar,.tgz,.gz" /><small id="objectsName">选择逐帧目标 JSON TAR</small></div>
+      <div class="filebox"><label for="poseFile">pose.tar</label><input id="poseFile" type="file" accept=".tar,.tgz,.gz" /><small id="poseName">选择逐帧相机位姿 NPY TAR</small></div>
+      <div class="filebox"><label for="intrinsicFile">ftheta_intrinsic.tar</label><input id="intrinsicFile" type="file" accept=".tar,.tgz,.gz" /><small id="intrinsicName">选择相机鱼眼内参 NPY TAR</small></div>
+      <div class="filebox"><label for="videoFile">可选：相机 RGB 视频</label><input id="videoFile" type="file" accept="video/*,.mp4,.mov,.mkv" /><small id="videoName">可选。没有视频时显示在标定图像平面上</small></div>
+    </div>
+    <div class="toolbar" style="margin-top:12px">
+      <button id="loadBtn" class="primary">解析并融合数据</button>
+      <label>相机视角 <select id="cameraSelect" disabled><option>等待加载</option></select></label>
+      <label>Pose FPS <input id="fpsInput" type="number" min="1" max="120" value="30" style="width:70px" /></label>
+      <label>播放速度 <select id="speedSelect"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+      <button id="resetViewBtn">重置视图</button>
+    </div>
+    <div class="status" id="statusChips"><span class="chip">等待加载数据</span></div>
+    <div id="message" class="notice">请分别选择同一个 Clip 的三个 TAR。文件只在本地浏览器内处理，不会上传。</div>
+  </section>
+
+  <section class="panel">
+    <h2 class="section-title">2. 时间轴与播放控制</h2>
+    <div class="toolbar">
+      <button id="playBtn" disabled>▶ 播放</button>
+      <button id="prevBtn" disabled>上一帧</button>
+      <button id="nextBtn" disabled>下一帧</button>
+      <button id="firstBtn" disabled>首帧</button>
+      <button id="lastBtn" disabled>末帧</button>
+      <label><input id="showTrails" type="checkbox" checked /> 显示轨迹</label>
+      <label><input id="showLabels" type="checkbox" checked /> 显示 ID 标签</label>
+      <label><input id="movingOnly" type="checkbox" /> 仅显示 moving</label>
+    </div>
+    <div class="controls">
+      <span class="time-readout" id="frameLabel">Frame —</span>
+      <input id="timeline" type="range" min="0" max="0" value="0" disabled />
+      <span class="time-readout" id="timeLabel">0.000 s</span>
+    </div>
+  </section>
+
+  <div class="layout">
+    <section class="panel view-panel">
+      <h2 class="section-title">3. F-Theta 相机图像平面 / 2D 投影</h2>
+      <div class="canvas-wrap"><canvas id="cameraCanvas" width="1920" height="1208"></canvas></div>
+      <div class="legend" id="legend"></div>
+      <div class="notice" id="projectionInfo">投影等待中。加载完成后，画框将由 object_to_world、camera-to-world pose 和 F-Theta 内参共同计算。</div>
+    </section>
+    <div class="side-stack">
+      <section class="panel">
+        <h2 class="section-title">4. 世界坐标俯视图（XY）</h2>
+        <div class="world-wrap"><canvas id="worldCanvas" width="720" height="430"></canvas></div>
+        <div class="legend"><span><i class="dot" style="background:#e5e7eb"></i>当前相机</span><span><i class="dot" style="background:#66d9ef"></i>目标包围盒</span><span><i class="dot" style="background:#fbbf24"></i>选中轨迹</span></div>
+      </section>
+      <section class="panel">
+        <h2 class="section-title">5. 当前帧统计</h2>
+        <div class="metrics">
+          <div class="metric"><b id="mFrame">—</b><small>Pose Frame</small></div>
+          <div class="metric"><b id="mObjects">—</b><small>当前目标</small></div>
+          <div class="metric"><b id="mVisible">—</b><small>投影可见目标</small></div>
+          <div class="metric"><b id="mTracks">—</b><small>总 Tracking ID</small></div>
+        </div>
+      </section>
+      <section class="panel">
+        <h2 class="section-title">6. 当前帧目标列表（点击选择）</h2>
+        <div class="object-list" id="objectList"><div class="object-row"><span></span><div><span class="name">尚未加载</span><small>加载三个 TAR 后显示目标</small></div></div></div>
+      </section>
+      <section class="panel">
+        <h2 class="section-title">7. 目标详细信息</h2>
+        <div class="detail" id="objectDetail">点击目标列表中的车辆或行人，查看其 Tracking ID、世界坐标、尺寸、运动状态及相机坐标。</div>
+      </section>
+    </div>
+  </div>
+</main>
+<footer>说明：本工具执行几何投影，不包含遮挡推断、实例分割或目标可见性学习。若加载 RGB 视频，视频必须与所选相机及同一 Clip 对齐；否则只显示标定图像平面上的投影结果。</footer>
+<video id="video" muted playsinline style="display:none"></video>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const state = {
+  objectsByFrame:new Map(), objectFrameIds:[], posesByCamera:new Map(), intrinsicsByCamera:new Map(),
+  cameras:[], cameraName:null, poseTimeline:[], framePos:0, poseFps:30, playing:false, raf:0,
+  videoUrl:null, selectedTrack:null, currentObjects:[], currentPose:null, currentIntrinsic:null,
+  projection:null, stableTracks:new Map(), allTrackIds:new Set(), worldBounds:null
+};
+const COLORS = {Car:'#45c4f1',Automobile:'#45c4f1',Vehicle:'#45c4f1',Truck:'#fb923c',Heavy_truck:'#fb923c',Bus:'#fb923c',Trailer:'#fb923c',Person:'#f472b6',Pedestrian:'#f472b6',Rider:'#a78bfa',Cyclist:'#a78bfa',Animal:'#a3e635',Stroller:'#a3e635',Other_vehicle:'#fbbf24',Others:'#fbbf24'};
+const CLASS_LABEL = {Car:'汽车',Automobile:'汽车',Vehicle:'汽车',Truck:'卡车',Heavy_truck:'重型卡车',Bus:'公交车',Trailer:'拖车',Person:'行人',Pedestrian:'行人',Rider:'骑行者',Cyclist:'骑行者',Animal:'动物',Stroller:'婴儿车',Others:'其他',Other_vehicle:'其他车辆'};
+function setMessage(msg,type='info'){const el=$('message');el.textContent=msg;el.className='notice'+(type==='warn'?' warn':type==='error'?' error':'');}
+function fmt(n,d=2){return Number.isFinite(n)?Number(n).toFixed(d):'—';}
+function basename(s){return (s||'').split(/[\\/]/).pop();}
+function parseOctal(bytes,start,len){const s=new TextDecoder().decode(bytes.subarray(start,start+len)).replace(/\0.*$/,'').trim();return s?parseInt(s,8):0;}
+async function maybeGunzip(buffer){const u=new Uint8Array(buffer);if(u[0]===0x1f&&u[1]===0x8b){if(!('DecompressionStream'in window))throw new Error('浏览器不支持 gzip TAR 解压，请使用未压缩的 .tar 文件。');const ds=new DecompressionStream('gzip');const stream=new Blob([buffer]).stream().pipeThrough(ds);return await new Response(stream).arrayBuffer();}return buffer;}
+function parsePaxPayload(payload){
+  // POSIX PAX records are length-prefixed: '<len> key=value\n'.
+  // Parsing them as ordinary newline-delimited text misses valid path records.
+  const out={};let pos=0;
+  while(pos<payload.length){
+    let space=pos;while(space<payload.length&&payload[space]!==0x20)space++;
+    if(space>=payload.length)break;
+    const lenText=new TextDecoder().decode(payload.subarray(pos,space));
+    const recordLen=Number.parseInt(lenText,10);
+    if(!Number.isFinite(recordLen)||recordLen<=0||pos+recordLen>payload.length)break;
+    const recordStart=space+1,recordEnd=pos+recordLen-1;
+    const record=new TextDecoder().decode(payload.subarray(recordStart,recordEnd));
+    const eq=record.indexOf('=');
+    if(eq>0)out[record.slice(0,eq)]=record.slice(eq+1);
+    pos+=recordLen;
+  }
+  return out;
+}
+async function readTar(file){
+  let buffer=await maybeGunzip(await file.arrayBuffer());
+  const bytes=new Uint8Array(buffer),decoder=new TextDecoder();
+  const entries=[];let off=0,longName=null,paxLocal={},paxGlobal={},guard=0;
+  while(off+512<=bytes.length&&guard++<200000){
+    const header=bytes.subarray(off,off+512);let allZero=true;for(let i=0;i<512;i++){if(header[i]!==0){allZero=false;break;}}if(allZero)break;
+    let name=decoder.decode(header.subarray(0,100)).replace(/\0.*$/,'');
+    const prefix=decoder.decode(header.subarray(345,500)).replace(/\0.*$/,'');if(prefix)name=prefix+'/'+name;
+    const size=parseOctal(bytes,off+124,12);const type=String.fromCharCode(bytes[off+156]||48);const dataStart=off+512;const dataEnd=dataStart+size;
+    if(!Number.isFinite(size)||size<0||dataEnd>bytes.length)throw new Error('TAR 条目长度超出文件范围：'+name);
+    const payload=bytes.slice(dataStart,dataEnd);
+    if(type==='L'){
+      longName=decoder.decode(payload).replace(/\0.*$/,'').replace(/\n$/,'');
+    }else if(type==='x'){
+      paxLocal=parsePaxPayload(payload);
+    }else if(type==='g'){
+      Object.assign(paxGlobal,parsePaxPayload(payload));
+    }else if(type==='0'||type==='\0'||type==='7'){
+      if(longName){name=longName;longName=null;}
+      const paxPath=paxLocal.path||paxGlobal.path;
+      if(paxPath)name=paxPath;
+      entries.push({name,bytes:payload});
+      paxLocal={};
+    }
+    off=dataStart+Math.ceil(size/512)*512;
+  }
+  return entries;
+}
+function describeTarEntries(entries){
+  const names=entries.map(e=>e.name||'').filter(Boolean);
+  const poseNames=names.filter(n=>/pose/i.test(n));
+  const shown=(poseNames.length?poseNames:names).slice(0,12);
+  return `TAR 共解析到 ${entries.length} 个文件。\n`+
+    (poseNames.length?`包含 pose 的成员（${poseNames.length} 个）：\n`:'未发现文件名包含 pose 的成员。\n')+
+    (shown.length?shown.join('\n'):'（没有可显示的成员名称）');
+}
+function parseNpy(bytes){
+  const u=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
+  if(u.length<10||u[0]!==0x93||String.fromCharCode(...u.subarray(1,6))!=='NUMPY')throw new Error('NPY 文件头无效');
+  const major=u[6];let hlen,offset;
+  if(major===1){hlen=u[8]|(u[9]<<8);offset=10;}else{hlen=(u[8]|(u[9]<<8)|(u[10]<<16)|(u[11]<<24))>>>0;offset=12;}
+  const header=new TextDecoder().decode(u.subarray(offset,offset+hlen));
+  const descr=(header.match(/['"]descr['"]\s*:\s*['"]([^'"]+)['"]/)||[])[1];
+  const fortran=/fortran_order['"]?\s*:\s*True/.test(header);
+  const shapeText=(header.match(/['"]shape['"]\s*:\s*\(([^)]*)\)/)||[])[1];
+  if(!descr||shapeText===undefined)throw new Error('无法解析 NPY header: '+header);
+  const shape=shapeText.split(',').map(x=>x.trim()).filter(Boolean).map(Number);const count=shape.reduce((a,b)=>a*b,1);
+  const m=descr.match(/^([<>=|])([fiu])(\d+)$/);if(!m)throw new Error('不支持的 NPY dtype: '+descr);
+  const endian=m[1],kind=m[2],size=Number(m[3]);if(!['f','i','u'].includes(kind)||![1,2,4,8].includes(size))throw new Error('不支持的 NPY 数据类型: '+descr);
+  const dv=new DataView(u.buffer,u.byteOffset+offset+hlen,u.byteLength-offset-hlen);const little=endian==='<'||(endian==='='&&new Uint8Array(new Uint16Array([1]).buffer)[0]===1)||endian==='|';
+  const values=new Array(count);let p=0;
+  for(let i=0;i<count;i++){
+    let v;if(kind==='f'&&size===4)v=dv.getFloat32(p,little);else if(kind==='f'&&size===8)v=dv.getFloat64(p,little);else if(kind==='i'&&size===1)v=dv.getInt8(p);else if(kind==='u'&&size===1)v=dv.getUint8(p);else if(kind==='i'&&size===2)v=dv.getInt16(p,little);else if(kind==='u'&&size===2)v=dv.getUint16(p,little);else if(kind==='i'&&size===4)v=dv.getInt32(p,little);else if(kind==='u'&&size===4)v=dv.getUint32(p,little);else if(kind==='i'&&size===8)v=Number(dv.getBigInt64(p,little));else if(kind==='u'&&size===8)v=Number(dv.getBigUint64(p,little));
+    values[i]=v;p+=size;
+  }
+  if(fortran&&shape.length===2){const [r,c]=shape,copy=values.slice();for(let y=0;y<r;y++)for(let x=0;x<c;x++)values[y*c+x]=copy[x*r+y];}
+  return {shape,values,descr};
+}
+function nestedMatrix(npy){if(npy.shape.length!==2||npy.shape[0]!==4||npy.shape[1]!==4)throw new Error('Pose NPY 必须为 [4,4]，实际 '+JSON.stringify(npy.shape));return Array.from({length:4},(_,r)=>npy.values.slice(r*4,r*4+4));}
+function isFiniteMatrix(m){return m&&m.length===4&&m.every(r=>r.length===4&&r.every(Number.isFinite));}
+function parsePoseEntries(entries){
+  const byCam=new Map();
+  for(const e of entries){
+    const name=basename(e.name);
+    // Accept canonical frame keys and WebDataset-style keys carrying a sample prefix.
+    const m=name.match(/(?:^|[^0-9])(\d{6})\.pose\.([A-Za-z0-9_-]+)\.npy$/i);
+    if(!m)continue;
+    const frame=Number(m[1]),cam=m[2];
+    const mat=nestedMatrix(parseNpy(e.bytes));
+    if(!isFiniteMatrix(mat))continue;
+    if(!byCam.has(cam))byCam.set(cam,[]);
+    byCam.get(cam).push({frame,matrix:mat});
+  }
+  for(const [cam,list] of byCam){
+    list.sort((a,b)=>a.frame-b.frame);
+    const seen=new Set();
+    for(const x of list){if(seen.has(x.frame))throw new Error(`pose 中相机 ${cam} 存在重复 Frame ${x.frame}`);seen.add(x.frame);}
+  }
+  return byCam;
+}
+function parseIntrinsicEntries(entries){const map=new Map();for(const e of entries){const name=basename(e.name);const m=name.match(/ftheta_intrinsic\.([A-Za-z0-9_-]+)\.npy$/i);if(!m)continue;const cam=m[1],npy=parseNpy(e.bytes);if(npy.shape.length!==1||![11,14].includes(npy.values.length))throw new Error(`相机 ${cam} 的 F-Theta 内参数组长度应为 11 或 14，实际 ${npy.values.length}`);map.set(cam,npy.values);}return map;}
+function parseObjectEntries(entries){const map=new Map();for(const e of entries){const name=basename(e.name);const m=name.match(/(\d{6})\.all_object_info\.json$/i);if(!m)continue;const frame=Number(m[1]);const obj=JSON.parse(new TextDecoder().decode(e.bytes));if(!obj||typeof obj!=='object'||Array.isArray(obj))throw new Error(`Frame ${frame} JSON 根节点必须为对象`);map.set(frame,obj);}return map;}
+function validateTransform(m,ctx){if(!isFiniteMatrix(m))throw new Error(ctx+' 的 4×4 变换矩阵无效');if(Math.abs(m[3][0])>1e-4||Math.abs(m[3][1])>1e-4||Math.abs(m[3][2])>1e-4||Math.abs(m[3][3]-1)>1e-4)throw new Error(ctx+' 的齐次矩阵最后一行不正确');}
+function validateObjectFrame(map){let count=0;for(const [frame,objects] of map){for(const [id,o] of Object.entries(objects)){validateTransform(o.object_to_world,`Frame ${frame} / ${id} object_to_world`);if(!Array.isArray(o.object_lwh)||o.object_lwh.length!==3||o.object_lwh.some(v=>!Number.isFinite(v)||v<=0))throw new Error(`Frame ${frame} / ${id} object_lwh 必须为三个正数`);if(!o.object_type) o.object_type='Others';count++;}}return count;}
+function matInvRigid(T){const R=T.slice(0,3).map(row=>row.slice(0,3));const t=[T[0][3],T[1][3],T[2][3]];const Rt=[[R[0][0],R[1][0],R[2][0]],[R[0][1],R[1][1],R[2][1]],[R[0][2],R[1][2],R[2][2]]];const nt=Rt.map(row=>-row.reduce((s,v,i)=>s+v*t[i],0));return [[...Rt[0],nt[0]],[...Rt[1],nt[1]],[...Rt[2],nt[2]],[0,0,0,1]];}
+function transformPoint(T,p){return [T[0][0]*p[0]+T[0][1]*p[1]+T[0][2]*p[2]+T[0][3],T[1][0]*p[0]+T[1][1]*p[1]+T[1][2]*p[2]+T[1][3],T[2][0]*p[0]+T[2][1]*p[1]+T[2][2]*p[2]+T[2][3]];}
+function quatFromR(m){const tr=m[0][0]+m[1][1]+m[2][2];let q=[0,0,0,1];if(tr>0){const s=Math.sqrt(tr+1)*2;q=[(m[2][1]-m[1][2])/s,(m[0][2]-m[2][0])/s,(m[1][0]-m[0][1])/s,.25*s];}else if(m[0][0]>m[1][1]&&m[0][0]>m[2][2]){const s=Math.sqrt(1+m[0][0]-m[1][1]-m[2][2])*2;q=[.25*s,(m[0][1]+m[1][0])/s,(m[0][2]+m[2][0])/s,(m[2][1]-m[1][2])/s];}else if(m[1][1]>m[2][2]){const s=Math.sqrt(1+m[1][1]-m[0][0]-m[2][2])*2;q=[(m[0][1]+m[1][0])/s,.25*s,(m[1][2]+m[2][1])/s,(m[0][2]-m[2][0])/s];}else{const s=Math.sqrt(1+m[2][2]-m[0][0]-m[1][1])*2;q=[(m[0][2]+m[2][0])/s,(m[1][2]+m[2][1])/s,.25*s,(m[1][0]-m[0][1])/s];}return q;}
+function rFromQuat(q){const [x,y,z,w]=q;return [[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]];}
+function slerp(a,b,t){let dot=a.reduce((s,v,i)=>s+v*b[i],0);if(dot<0){b=b.map(v=>-v);dot=-dot;}if(dot>.9995){const q=a.map((v,i)=>v+t*(b[i]-v));const n=Math.hypot(...q);return q.map(v=>v/n);}const th=Math.acos(Math.max(-1,Math.min(1,dot))),sin=Math.sin(th);const wa=Math.sin((1-t)*th)/sin,wb=Math.sin(t*th)/sin;return a.map((v,i)=>wa*v+wb*b[i]);}
+function interpolateMatrix(A,B,t){const qa=quatFromR(A.slice(0,3).map(r=>r.slice(0,3))),qb=quatFromR(B.slice(0,3).map(r=>r.slice(0,3)));const R=rFromQuat(slerp(qa,qb,t));const tr=[0,1,2].map(i=>A[i][3]*(1-t)+B[i][3]*t);return [...R.map((r,i)=>[...r,tr[i]]),[0,0,0,1]];}
+function buildStableTracks(){state.stableTracks.clear();for(const id of state.allTrackIds){const recs=[];for(const [f,frame] of state.objectsByFrame){if(frame[id])recs.push(frame[id]);}if(!recs.length)continue;const first=recs[0];if(first.object_is_moving===false){const dims=[0,1,2].map(i=>recs.reduce((s,o)=>s+o.object_lwh[i],0)/recs.length);state.stableTracks.set(id,{matrix:first.object_to_world,lwh:dims});}}}
+function interpolateObjects(frameId){const ids=state.objectFrameIds;const exact=state.objectsByFrame.get(frameId);if(exact)return Object.entries(exact).map(([id,o])=>applyStable(id,o));let lo=null,hi=null;for(const f of ids){if(f<frameId)lo=f;if(f>frameId){hi=f;break;}}if(lo===null||hi===null)return [];
+  const A=state.objectsByFrame.get(lo)||{},B=state.objectsByFrame.get(hi)||{},t=(frameId-lo)/(hi-lo),out=[];
+  for(const id of Object.keys(A)){if(!B[id])continue;const a=A[id],b=B[id];if(a.object_is_moving===false&&b.object_is_moving===false){out.push(applyStable(id,a));continue;}const matrix=interpolateMatrix(a.object_to_world,b.object_to_world,t);const lwh=a.object_lwh.map((v,i)=>v*(1-t)+b.object_lwh[i]*t);out.push({id,...a,object_to_world:matrix,object_lwh:lwh});}
+  return out;
+}
+function applyStable(id,o){const s=state.stableTracks.get(id);return s?{id,...o,object_to_world:s.matrix,object_lwh:s.lwh}:{id,...o};}
+function makeProjection(intr){const [cx,cy,w,h,p0,p1,p2,p3,p4,p5,dir]=intr;const poly=intr.slice(4,10),bw=Number(dir)===1;const c=intr.length===14?intr[11]:1,d=intr.length===14?intr[12]:0,e=intr.length===14?intr[13]:0;const det=c-d*e;if(Math.abs(det)<1e-12)throw new Error('F-Theta 线性校正矩阵奇异');const A=[[c,d],[e,1]];const corners=[[0,0],[w-1,0],[w-1,h-1],[0,h-1]];const invR=corners.map(([u,v])=>{const x=u-cx,y=v-cy;return [((x)-d*y)/det,(-e*x+c*y)/det];});const maxR=Math.max(...invR.map(p=>Math.hypot(...p)));
+  const evalPoly=x=>poly.reduce((s,p,i)=>s+p*Math.pow(x,i),0);let lutR=[],lutT=[];
+  if(bw){for(let i=0;i<=10000;i++){const r=maxR*i/10000;lutR.push(r);lutT.push(evalPoly(r));}for(let i=1;i<lutT.length;i++)if(!(lutT[i]>lutT[i-1]))throw new Error('Backward F-Theta 多项式在图像半径范围内不单调，无法稳定反演');}
+  else{let reached=false;const maxTheta=Math.PI;for(let i=0;i<=20000;i++){const th=maxTheta*i/20000,r=evalPoly(th);if(!Number.isFinite(r))throw new Error('Forward F-Theta 多项式输出无效');if(i>0&&!(r>lutR[lutR.length-1]))throw new Error('Forward F-Theta 多项式在标定视场内不单调');lutT.push(th);lutR.push(r);if(r>=maxR){reached=true;break;}}if(!reached)throw new Error('Forward F-Theta 多项式在有效角度范围内无法覆盖图像角点半径');}
+  function interp(xs,ys,x){if(x<=xs[0])return ys[0];if(x>=xs[xs.length-1])return ys[ys.length-1];let l=0,r=xs.length-1;while(r-l>1){const m=(l+r)>>1;if(xs[m]<=x)l=m;else r=m;}const t=(x-xs[l])/(xs[r]-xs[l]);return ys[l]*(1-t)+ys[r]*t;}
+  const thetaMax=bw?lutT[lutT.length-1]:interp(lutR,lutT,maxR);
+  function project(p){const X=p[0],Y=p[1],Z=p[2];const rho=Math.hypot(X,Y);if(!Number.isFinite(rho)||!Number.isFinite(Z))return null;const theta=Math.atan2(rho,Z);if(theta>thetaMax+1e-5)return null;let r;if(bw)r=interp(lutT,lutR,theta);else r=evalPoly(theta);if(!Number.isFinite(r))return null;let dx=0,dy=0;if(rho>1e-10){const qx=r*X/rho,qy=r*Y/rho;dx=A[0][0]*qx+A[0][1]*qy;dy=A[1][0]*qx+A[1][1]*qy;}const u=cx+dx,v=cy+dy;if(u< -w*.2||u>w*1.2||v< -h*.2||v>h*1.2)return null;return [u,v];}
+  return {cx,cy,width:w,height:h,poly,bw,A,thetaMax,maxRadius:maxR,project};
+}
+function boxCorners(o){const [L,W,H]=o.object_lwh;const local=[[-L/2,-W/2,-H/2],[L/2,-W/2,-H/2],[L/2,W/2,-H/2],[-L/2,W/2,-H/2],[-L/2,-W/2,H/2],[L/2,-W/2,H/2],[L/2,W/2,H/2],[-L/2,W/2,H/2]];return local.map(p=>transformPoint(o.object_to_world,p));}
+const EDGES=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+function projectObject(o,w2c,model){const world=boxCorners(o),cam=world.map(p=>transformPoint(w2c,p));const projected=cam.map(p=>model.project(p));const edges=[];let valid=0;
+  for(const [a,b] of EDGES){const pts=[];for(let k=0;k<=12;k++){const t=k/12,p=cam[a].map((v,i)=>v*(1-t)+cam[b][i]*t);const q=model.project(p);pts.push(q);}edges.push(pts);if(pts.some(Boolean))valid++;}
+  const center=transformPoint(w2c,[o.object_to_world[0][3],o.object_to_world[1][3],o.object_to_world[2][3]]);const centerPx=model.project(center);return {world,cam,projected,edges,center,centerPx,visible:valid>0};}
+function currentPose(){return state.poseTimeline[state.framePos]||null;}
+function currentFrameId(){const p=currentPose();return p?p.frame:0;}
+function cameraColor(type){return COLORS[type]||'#fbbf24';}
+function drawCamera(){const canvas=$('cameraCanvas'),ctx=canvas.getContext('2d');const model=state.projection;if(!model)return;const w=model.width,h=model.height;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  ctx.clearRect(0,0,w,h);ctx.fillStyle='#080f1c';ctx.fillRect(0,0,w,h);
+  const video=$('video');let videoRect=null;
+  if(video.readyState>=2&&video.videoWidth>0){const scale=Math.min(w/video.videoWidth,h/video.videoHeight),vw=video.videoWidth*scale,vh=video.videoHeight*scale;videoRect={x:(w-vw)/2,y:(h-vh)/2,w:vw,h:vh};ctx.drawImage(video,videoRect.x,videoRect.y,vw,vh);}else{
+    ctx.strokeStyle='rgba(120,160,200,.09)';ctx.lineWidth=1;for(let x=0;x<w;x+=100){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}for(let y=0;y<h;y+=100){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+    ctx.fillStyle='rgba(220,235,255,.65)';ctx.font=`${Math.max(18,w*.018)}px system-ui`;ctx.textAlign='center';ctx.fillText('NO RGB VIDEO · F-THETA IMAGE PLANE',w/2,h/2-8);ctx.font=`${Math.max(11,w*.009)}px system-ui`;ctx.fillStyle='rgba(170,190,215,.7)';ctx.fillText('Projected 3D boxes are rendered at calibrated pixel coordinates',w/2,h/2+22);
+  }
+  const scalePoint=p=>videoRect?[videoRect.x+p[0]*videoRect.w/w,videoRect.y+p[1]*videoRect.h/h]:p;
+  const pose=currentPose();if(!pose)return;const w2c=matInvRigid(pose.matrix);let visible=0;
+  for(const o of state.currentObjects){if($('movingOnly').checked&&o.object_is_moving!==true)continue;const proj=projectObject(o,w2c,model);if(!proj.visible)continue;visible++;const col=cameraColor(o.object_type);ctx.strokeStyle=col;ctx.lineWidth=state.selectedTrack===o.id?3.5:2;ctx.globalAlpha=state.selectedTrack&&state.selectedTrack!==o.id?.35:0.95;
+    for(const pts of proj.edges){let drawing=false;ctx.beginPath();for(const p of pts){if(!p){drawing=false;continue;}const q=scalePoint(p);if(!drawing){ctx.moveTo(q[0],q[1]);drawing=true;}else ctx.lineTo(q[0],q[1]);}ctx.stroke();}
+    if(proj.centerPx&&$('showLabels').checked){const q=scalePoint(proj.centerPx);ctx.font=`bold ${Math.max(11,w*.009)}px system-ui`;ctx.textAlign='left';ctx.fillStyle=col;ctx.fillText(`${o.object_type} · ${o.id}`,q[0]+5,q[1]-5);}
+    if(state.selectedTrack===o.id&&proj.centerPx){const q=scalePoint(proj.centerPx);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(q[0],q[1],5,0,Math.PI*2);ctx.fill();}
+    ctx.globalAlpha=1;
+  }
+  $('mVisible').textContent=visible;
+  ctx.fillStyle='rgba(5,10,19,.72)';ctx.fillRect(8,8,230,28);ctx.fillStyle='#dce8f8';ctx.font='12px system-ui';ctx.textAlign='left';ctx.fillText(`Frame ${currentFrameId()}  |  ${visible} projected`,16,27);
+}
+function drawWorld(){const canvas=$('worldCanvas'),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#050a13';ctx.fillRect(0,0,w,h);ctx.strokeStyle='rgba(120,160,200,.12)';ctx.lineWidth=1;for(let x=0;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}for(let y=0;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+  const pose=currentPose();if(!pose||!state.currentObjects.length){ctx.fillStyle='#94a3b8';ctx.textAlign='center';ctx.fillText('等待目标 / Pose 数据',w/2,h/2);return;}
+  const pts=[];for(const o of state.currentObjects){const c=boxCorners(o);for(const p of c)pts.push(p);}const cp=[pose.matrix[0][3],pose.matrix[1][3],pose.matrix[2][3]];pts.push(cp);let minX=Math.min(...pts.map(p=>p[0])),maxX=Math.max(...pts.map(p=>p[0])),minY=Math.min(...pts.map(p=>p[1])),maxY=Math.max(...pts.map(p=>p[1]));let dx=Math.max(maxX-minX,10),dy=Math.max(maxY-minY,10);minX-=dx*.15;maxX+=dx*.15;minY-=dy*.15;maxY+=dy*.15;const scale=Math.min((w-55)/(maxX-minX),(h-55)/(maxY-minY));const ox=(w-(maxX-minX)*scale)/2,oy=(h-(maxY-minY)*scale)/2;const xy=p=>[ox+(p[0]-minX)*scale,h-(oy+(p[1]-minY)*scale)];
+  // Track history for selected ID
+  if($('showTrails').checked){const ids=state.selectedTrack?[state.selectedTrack]:[];for(const id of ids){const hist=[];for(const f of state.objectFrameIds){if(f>currentFrameId())break;const o=(state.objectsByFrame.get(f)||{})[id];if(o)hist.push([o.object_to_world[0][3],o.object_to_world[1][3]]);}if(hist.length>1){ctx.strokeStyle='#fbbf24';ctx.lineWidth=2.5;ctx.beginPath();hist.forEach((p,i)=>{const q=xy([p[0],p[1],0]);if(i===0)ctx.moveTo(...q);else ctx.lineTo(...q);});ctx.stroke();}}}
+  for(const o of state.currentObjects){if($('movingOnly').checked&&o.object_is_moving!==true)continue;const c=boxCorners(o).slice(0,4);const q=c.map(xy);ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fillStyle=cameraColor(o.object_type)+'22';ctx.fill();ctx.strokeStyle=state.selectedTrack===o.id?'#fff':cameraColor(o.object_type);ctx.lineWidth=state.selectedTrack===o.id?3:1.5;ctx.stroke();const center=xy([o.object_to_world[0][3],o.object_to_world[1][3],0]);ctx.fillStyle=cameraColor(o.object_type);ctx.beginPath();ctx.arc(center[0],center[1],3,0,Math.PI*2);ctx.fill();}
+  // Camera pose: camera +Z is forward, matrix column 2
+  const cam=xy(cp),forward=[pose.matrix[0][2],pose.matrix[1][2]];const tip=xy([cp[0]+forward[0]*7,cp[1]+forward[1]*7,cp[2]]);ctx.strokeStyle='#f8fafc';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(cam[0],cam[1]);ctx.lineTo(tip[0],tip[1]);ctx.stroke();ctx.fillStyle='#f8fafc';ctx.beginPath();ctx.arc(cam[0],cam[1],5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#cbd5e1';ctx.font='11px system-ui';ctx.fillText('CAM',cam[0]+8,cam[1]-8);
+  ctx.fillStyle='#94a3b8';ctx.fillText('X →',w-38,h-12);ctx.fillText('Y ↑',10,18);
+}
+function updateObjectList(){const list=$('objectList');list.innerHTML='';const arr=state.currentObjects.slice().sort((a,b)=>String(a.object_type).localeCompare(String(b.object_type))||a.id.localeCompare(b.id));if(!arr.length){list.innerHTML='<div class="object-row"><span></span><div><span class="name">当前帧没有目标</span><small>检查对象帧与 Pose 时间轴是否覆盖</small></div></div>';return;}
+  const pose=currentPose(),cam=pose?matInvRigid(pose.matrix):null;
+  for(const o of arr){const p=[o.object_to_world[0][3],o.object_to_world[1][3],o.object_to_world[2][3]],dist=pose?Math.hypot(p[0]-pose.matrix[0][3],p[1]-pose.matrix[1][3],p[2]-pose.matrix[2][3]):NaN;const row=document.createElement('div');row.className='object-row'+(state.selectedTrack===o.id?' selected':'');const dot=document.createElement('span');dot.className='dot';dot.style.background=cameraColor(o.object_type);const text=document.createElement('div');text.innerHTML=`<span class="name"></span><small></small>`;text.querySelector('.name').textContent=`${o.object_type} · ${o.id}`;text.querySelector('small').textContent=`${o.object_is_moving===true?'Moving':'Not moving'} · ${o.object_lwh.map(v=>fmt(v,1)).join(' × ')} m`;const d=document.createElement('span');d.className='distance';d.textContent=fmt(dist,1)+' m';row.append(dot,text,d);row.onclick=()=>{state.selectedTrack=o.id;updateObjectList();showObjectDetail(o,cam);drawWorld();drawCamera();};list.append(row);}
+}
+function showObjectDetail(o,w2c){const m=o.object_to_world,p=[m[0][3],m[1][3],m[2][3]],cp=w2c?transformPoint(w2c,p):[NaN,NaN,NaN];$('objectDetail').textContent=[`Tracking ID: ${o.id}`,`类别: ${o.object_type} (${CLASS_LABEL[o.object_type]||'未分类'})`,`运动标记: ${o.object_is_moving===true?'Moving':'Not moving'}`,`World XYZ: [${p.map(v=>fmt(v,3)).join(', ')}] m`,`Camera XYZ: [${cp.map(v=>fmt(v,3)).join(', ')}] m`,`LWH: [${o.object_lwh.map(v=>fmt(v,3)).join(', ')}] m`,`当前 Frame: ${currentFrameId()}`].join('\n');}
+function updateFrame(){if(!state.poseTimeline.length)return;const pose=currentPose();if(!pose)return;const frame=pose.frame;state.currentPose=pose;state.currentObjects=interpolateObjects(frame);const w2c=matInvRigid(pose.matrix);$('frameLabel').textContent=`Frame ${String(frame).padStart(6,'0')} · ${state.framePos+1}/${state.poseTimeline.length}`;$('timeLabel').textContent=fmt(frame/state.poseFps,3)+' s';$('timeline').value=state.framePos;$('mFrame').textContent=frame;$('mObjects').textContent=state.currentObjects.length;$('mTracks').textContent=state.allTrackIds.size;drawCamera();drawWorld();updateObjectList();if(state.selectedTrack){const o=state.currentObjects.find(x=>x.id===state.selectedTrack);if(o)showObjectDetail(o,w2c);else $('objectDetail').textContent=`所选 Tracking ID ${state.selectedTrack} 在当前帧没有对应标注。`;}else $('objectDetail').textContent='点击右侧目标列表中的车辆或行人，查看其 Tracking ID、世界坐标、相机坐标和尺寸。';}
+function setFrame(pos){state.framePos=Math.max(0,Math.min(state.poseTimeline.length-1,pos));updateFrame();const v=$('video');if(v.readyState>=1){const target=currentFrameId()/state.poseFps;if(Math.abs(v.currentTime-target)>.08){try{v.currentTime=Math.max(0,Math.min(target,Math.max(0,v.duration-.01)));}catch(e){}}}}
+function pause(){state.playing=false;cancelAnimationFrame(state.raf);$('playBtn').textContent='▶ 播放';$('video').pause();}
+function play(){if(!state.poseTimeline.length)return;if(state.playing){pause();return;}state.playing=true;$('playBtn').textContent='❚❚ 暂停';const speed=Number($('speedSelect').value)||1;const start=performance.now(),startFrame=currentFrameId();const v=$('video');if(v.readyState>=1){v.playbackRate=speed;const target=currentFrameId()/state.poseFps;try{v.currentTime=target;v.play();}catch(e){}}
+  const tick=now=>{if(!state.playing)return;const targetFrame=startFrame+(now-start)/1000*state.poseFps*speed;const lastFrame=state.poseTimeline[state.poseTimeline.length-1].frame;if(targetFrame>=lastFrame){setFrame(state.poseTimeline.length-1);pause();return;}let lo=0,hi=state.poseTimeline.length-1;while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(state.poseTimeline[mid].frame<=targetFrame)lo=mid;else hi=mid-1;}if(lo!==state.framePos)setFrame(lo);state.raf=requestAnimationFrame(tick);};state.raf=requestAnimationFrame(tick);}
+function refreshStatus(){const poses=state.poseTimeline.length,objs=state.objectFrameIds.length,cams=state.cameras.length;const chip=(a,b)=>`<span class="chip">${a}: <strong>${b}</strong></span>`;$('statusChips').innerHTML=chip('相机视角',cams)+chip('Pose Frames',poses)+chip('Object Frames',objs)+chip('Tracking IDs',state.allTrackIds.size)+chip('Pose FPS',state.poseFps)+chip('内参模型','F-Theta');}
+function buildLegend(){const seen=new Set();for(const f of state.objectsByFrame.values())for(const o of Object.values(f))seen.add(o.object_type);$('legend').innerHTML=[...seen].map(t=>`<span><i class="dot" style="background:${cameraColor(t)}"></i>${CLASS_LABEL[t]||t}</span>`).join('');}
+async function loadAll(){pause();const of=$('objectsFile').files[0],pf=$('poseFile').files[0],inf=$('intrinsicFile').files[0];if(!of||!pf||!inf){setMessage('请先选择 all_object_info.tar、pose.tar 和 ftheta_intrinsic.tar 三个文件。','warn');return;}
+  $('loadBtn').disabled=true;setMessage('正在读取 TAR 文件并解析 NPY / JSON，请稍候…');try{
+    const [oe,pe,ie]=await Promise.all([readTar(of),readTar(pf),readTar(inf)]);
+    const objects=parseObjectEntries(oe),poses=parsePoseEntries(pe),intr=parseIntrinsicEntries(ie);if(!objects.size)throw new Error('all_object_info TAR 中没有找到 XXXXXX.all_object_info.json\n'+describeTarEntries(oe));if(!poses.size)throw new Error('pose TAR 中没有识别到 <frame>.pose.<camera>.npy 文件。\n'+describeTarEntries(pe));if(!intr.size)throw new Error('ftheta_intrinsic TAR 中没有找到 ftheta_intrinsic.CAMERA.npy\n'+describeTarEntries(ie));
+    const objectCount=validateObjectFrame(objects);const cams=[...poses.keys()].filter(c=>intr.has(c)).sort();if(!cams.length)throw new Error('pose 与 ftheta_intrinsic 没有匹配的相机名称。请确认是同一 Clip 的 TAR。');
+    state.objectsByFrame=objects;state.objectFrameIds=[...objects.keys()].sort((a,b)=>a-b);state.posesByCamera=poses;state.intrinsicsByCamera=intr;state.cameras=cams;state.allTrackIds=new Set();for(const frame of objects.values())for(const id of Object.keys(frame))state.allTrackIds.add(id);buildStableTracks();
+    const sel=$('cameraSelect');sel.innerHTML='';for(const cam of cams){const op=document.createElement('option');op.value=cam;op.textContent=cam;sel.append(op);}sel.disabled=false;state.cameraName=cams.includes('camera_front_wide_120fov')?'camera_front_wide_120fov':cams[0];sel.value=state.cameraName;state.poseFps=Math.max(1,Number($('fpsInput').value)||30);
+    const poseList=poses.get(state.cameraName);state.poseTimeline=poseList;state.framePos=0;state.currentIntrinsic=intr.get(state.cameraName);state.projection=makeProjection(state.currentIntrinsic);
+    const poseIds=new Set(poseList.map(p=>p.frame));const objIds=state.objectFrameIds;const outOfRange=objIds.filter(f=>!poseIds.has(f));const gaps=[];for(let i=1;i<poseList.length;i++)if(poseList[i].frame-poseList[i-1].frame!==1)gaps.push(poseList[i].frame);
+    $('timeline').disabled=false;$('timeline').min=0;$('timeline').max=Math.max(0,poseList.length-1);$('timeline').value=0;
+    ['playBtn','prevBtn','nextBtn','firstBtn','lastBtn'].forEach(id=>$(id).disabled=false);
+    refreshStatus();buildLegend();updateFrame();
+    let note=`融合成功：${cams.length} 个匹配相机、${poseList.length} 个 Pose 帧、${objects.size} 个 Object 帧、${objectCount} 条目标观测。`;
+    const archiveNames=[of.name,pf.name,inf.name];if(new Set(archiveNames).size>1)note+=` 注意：三个 TAR 文件名不完全相同（${archiveNames.join(' / ')}），请确认它们属于同一个 Clip。`;
+    if(outOfRange.length)note+=` 注意：${outOfRange.length} 个 Object Frame 不在当前 Pose Frame ID 中。`;
+    if(gaps.length)note+=` 注意：Pose 时间轴存在缺帧（例如 ${gaps.slice(0,5).join(', ')}）。`;
+    const gapsObj=[];for(let i=1;i<objIds.length;i++)gapsObj.push(objIds[i]-objIds[i-1]);const commonGap=gapsObj.length?mode(gapsObj):0;
+    note+=` Object Frame 常见间隔：${commonGap||'—'}。`;
+    setMessage(note,(outOfRange.length||gaps.length)?'warn':'info');
+    $('projectionInfo').textContent=`相机 ${state.cameraName} · ${state.projection.width}×${state.projection.height} · ${state.projection.bw?'Backward（radius→angle）':'Forward（angle→radius）'} F-Theta · 线性校正 A=[[${fmt(state.projection.A[0][0],5)}, ${fmt(state.projection.A[0][1],5)}],[${fmt(state.projection.A[1][0],5)}, 1]] · 当前最大标定光线角 ${fmt(state.projection.thetaMax*180/Math.PI,2)}°`;
+  }catch(err){console.error(err);setMessage('解析失败：'+err.message,'error');}finally{$('loadBtn').disabled=false;}}
+function mode(arr){const c=new Map();for(const x of arr)c.set(x,(c.get(x)||0)+1);let best=0,n=0;for(const [k,v] of c)if(v>n){best=k;n=v;}return best;}
+function changeCamera(){if(!state.cameras.length)return;pause();state.cameraName=$('cameraSelect').value;state.poseTimeline=state.posesByCamera.get(state.cameraName);state.currentIntrinsic=state.intrinsicsByCamera.get(state.cameraName);try{state.projection=makeProjection(state.currentIntrinsic);state.framePos=Math.min(state.framePos,state.poseTimeline.length-1);$('timeline').max=state.poseTimeline.length-1;updateFrame();$('projectionInfo').textContent=`相机 ${state.cameraName} · ${state.projection.width}×${state.projection.height} · ${state.projection.bw?'Backward':'Forward'} F-Theta · 最大标定光线角 ${fmt(state.projection.thetaMax*180/Math.PI,2)}°`;}catch(e){setMessage('该相机投影模型初始化失败：'+e.message,'error');}}
+function loadVideo(){const file=$('videoFile').files[0];if(!file)return;if(state.videoUrl)URL.revokeObjectURL(state.videoUrl);state.videoUrl=URL.createObjectURL(file);const v=$('video');v.src=state.videoUrl;v.load();v.onloadedmetadata=()=>{drawCamera();const model=state.projection;if(model){const arVideo=v.videoWidth/v.videoHeight,arCal=model.width/model.height;if(Math.abs(arVideo/arCal-1)>.015)setMessage(`RGB 视频宽高比 (${arVideo.toFixed(4)}) 与相机标定宽高比 (${arCal.toFixed(4)}) 不一致。当前采用 contain 显示，投影叠加可能需要检查是否存在裁剪/缩放。`,'warn');else setMessage('RGB 视频已加载。请确认视频与当前相机、Clip 和时间起点一致。');}};}
+function resetView(){state.selectedTrack=null;drawWorld();drawCamera();updateObjectList();$('objectDetail').textContent='点击目标列表中的车辆或行人，查看其 Tracking ID、世界坐标、相机坐标和尺寸。';}
+$('loadBtn').addEventListener('click',loadAll);$('cameraSelect').addEventListener('change',changeCamera);$('timeline').addEventListener('input',()=>{pause();setFrame(Number($('timeline').value));});$('playBtn').addEventListener('click',play);$('prevBtn').addEventListener('click',()=>{pause();setFrame(state.framePos-1);});$('nextBtn').addEventListener('click',()=>{pause();setFrame(state.framePos+1);});$('firstBtn').addEventListener('click',()=>{pause();setFrame(0);});$('lastBtn').addEventListener('click',()=>{pause();setFrame(state.poseTimeline.length-1);});$('speedSelect').addEventListener('change',()=>{if(state.playing){pause();play();}});$('fpsInput').addEventListener('change',()=>{state.poseFps=Math.max(1,Number($('fpsInput').value)||30);if(state.poseTimeline.length)updateFrame();});['showTrails','showLabels','movingOnly'].forEach(id=>$(id).addEventListener('change',()=>{drawCamera();drawWorld();updateObjectList();}));$('resetViewBtn').addEventListener('click',resetView);$('videoFile').addEventListener('change',loadVideo);
+for(const [id,out] of [['objectsFile','objectsName'],['poseFile','poseName'],['intrinsicFile','intrinsicName'],['videoFile','videoName']])$(id).addEventListener('change',()=>{const f=$(id).files[0];if(f)$(out).textContent=`${f.name} · ${(f.size/1024/1024).toFixed(1)} MB`;});
+// Initial empty-state rendering
+(()=>{const c=$('cameraCanvas'),x=c.getContext('2d');x.fillStyle='#080f1c';x.fillRect(0,0,c.width,c.height);x.fillStyle='#9aabc4';x.textAlign='center';x.font='24px system-ui';x.fillText('LOAD RDS-HQ TAR FILES',c.width/2,c.height/2);const w=$('worldCanvas').getContext('2d');w.fillStyle='#050a13';w.fillRect(0,0,720,430);w.fillStyle='#94a3b8';w.textAlign='center';w.fillText('WORLD TOP VIEW',360,215);})();
+})();
+</script>
+</body>
+</html>
