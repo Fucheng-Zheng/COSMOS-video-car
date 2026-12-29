@@ -1,64 +1,36 @@
 # COSMOS-video-car
 
-**小车内外参标定数据仓库**  
-**Vehicle Intrinsic and Extrinsic Calibration Data Repository**
+**简体中文** \| [English](./README.en.md)
 
----
+------------------------------------------------------------------------
 
-## 1. 项目简介 | Project Overview
+## 1. 项目简介
 
-**中文**
+本仓库用于存放小车内外参标定相关数据及说明文档，为后续视觉感知、坐标转换和数据处理提供基础数据支持。
 
-本仓库用于存放小车相关的相机内参、外参标定数据及相关说明文档，为后续视觉感知、坐标转换和数据处理提供基础数据支持。
+## 2. 仓库内容
 
-**English**
+当前仓库包含以下文档：
 
-This repository is used to store camera intrinsic and extrinsic calibration data, along with related documentation for the vehicle. It provides fundamental data support for subsequent visual perception, coordinate transformation, and data processing.
+  文件                           说明
+  ------------------------------ ----------------------------
+  `README.md`                    项目介绍（简体中文）
+  `README.en.md`                 Project overview (English)
+  `README_WSM4_DATA_FORMAT.md`   WSM4 数据格式说明
 
-## 2. 仓库结构 | Repository Structure
+## 3. 数据说明
 
-```text
-COSMOS-video-car/
-│
-├── README.md
-│
-└── README_WSM4_DATA_FORMAT.md
-```
+本仓库用于管理小车视觉系统相关的标定数据。具体数据类型、字段定义、单位及文件组织方式，以对应的数据格式说明文档为准。
 
-**中文**
+## 4. 文档
 
-- `README.md`：项目总体介绍及仓库说明。
-- `README_WSM4_DATA_FORMAT.md`：WSM4 数据格式说明文档。
+-   [WSM4 数据格式说明](./README_WSM4_DATA_FORMAT.md)
+-   [English README](./README.en.md)
 
-**English**
+## 5. 使用说明
 
-- `README.md`: General project introduction and repository documentation.
-- `README_WSM4_DATA_FORMAT.md`: Documentation describing the WSM4 data format.
+使用仓库中的标定数据前，请先阅读对应的数据格式说明文档，确认数据结构、字段含义及单位后再进行解析和使用。
 
-## 3. 数据说明 | Data Description
+## 6. 维护说明
 
-**中文**
-
-仓库主要用于管理小车视觉系统相关的标定数据，包括相机内参和外参等信息。具体数据格式及字段定义请参考对应的数据格式说明文档。
-
-**English**
-
-This repository is primarily intended to manage calibration data for the vehicle's vision system, including camera intrinsic and extrinsic parameters. For detailed data formats and field definitions, please refer to the corresponding data format documentation.
-
-## 4. 文档 | Documentation
-
-- [WSM4 数据格式说明 / WSM4 Data Format Specification](./README_WSM4_DATA_FORMAT.md)
-
-## 5. 使用说明 | Usage
-
-**中文**
-
-使用相关标定数据前，请先阅读对应的数据格式说明文档，以确保正确理解数据结构及参数含义。
-
-**English**
-
-Before using the calibration data, please read the corresponding data format documentation to ensure a correct understanding of the data structure and parameter definitions.
-
----
-
-**Repository:** COSMOS-video-car
+新增或更新标定数据时，请同步更新相关说明文档，确保数据文件与文档定义保持一致。
