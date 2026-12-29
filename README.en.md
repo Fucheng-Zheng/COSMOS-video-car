@@ -1,196 +1,166 @@
 # COSMOS-video-car
 
-[简体中文](./README.md) \| **English**
+[简体中文](./README.md) | **English**
 
-------------------------------------------------------------------------
+---
 
 ## 1. Project Overview
 
-This repository stores and provides tools for inspecting data related to
-a vehicle vision system, including camera intrinsics, camera poses, 3D
-maps, dynamic object annotations, traffic-light states, Python analysis
-scripts, and visualization tools.
+This repository organizes three real-vehicle motion experiments and browser-based tools for replaying and visualizing the experiment data. Each experiment includes TAR data organized in the WSM4 RDS-HQ format, a vehicle video, an ego-vehicle trajectory, an experiment manifest, and checksum files.
 
-## 2. Official WSM4 Dataset
+The repository contains:
 
-The [`data/`](./data/) directory in this repository contains **RDS-HQ
-data from the official WSM4 dataset**. These are real input data
-provided as part of the official dataset, not data generated or
-synthesized by this project.
+- `version1/`, `version2/`, and `version3/`: three independent real-vehicle experiments.
+- `data/rds_hq/`: RDS-HQ component TAR files for each experiment.
+- `others/`: experiment video, trajectory CSV, HTML viewer, experiment notes, manifest, and SHA-256 checksums.
 
-The current RDS-HQ Clip ID is:
+## 2. WSM4 / RDS-HQ Format and Data Provenance
 
-``` text
-0d7766e8-25ed-11ef-8715-00044baf7cbc_1717889548967272_1717889568967272
-```
+**Format:** Data under each version's `data/rds_hq/` directory are organized according to the official WSM4 RDS-HQ format, including its component-directory conventions, TAR organization, and JSON/NPY data-structure conventions.
 
-The clip includes:
+**Data provenance:** This repository contains three real-vehicle experiment clips organized through the project's WSM4 scene-export workflow. They document and support replay of this project's experiments. Do not mislabel these experiment clips as original scene samples publicly released as part of the official WSM4 dataset. Each version's `manifest.json` records the Clip ID, source path, experiment parameters, time compensation, data statistics, and quality limitations.
 
-- F-Theta intrinsic calibration data for 7 cameras.
-- Pose matrices for all 7 cameras.
-- 8 categories of static 3D map components.
-- Dynamic object annotations with Tracking IDs, covering Car,
-  Pedestrian, Truck, Cyclist, and Others.
-- LightNet traffic-light state sequences.
-- An object-observation CSV, an F-Theta intrinsic summary CSV, Python
-  analysis scripts, and PNG visualizations.
+### 2.1 Repository Structure
 
-### 2.1 Dataset Scope and Timeline
-
-| Data stream                |           Sampling rate |                   Frames / Count |
-|----------------------------|------------------------:|---------------------------------:|
-| Camera pose                |                   30 Hz | 649 frames per camera, 7 cameras |
-| Traffic-light states       |                   30 Hz |     649 states per traffic light |
-| Dynamic object annotations |                   10 Hz |                       217 frames |
-| Static 3D maps             |                  Static |       8 map component categories |
-| F-Theta intrinsics         | Static calibration data |                        7 cameras |
-
-The common timeline uses the 30 Hz frame index:
-
-``` text
-time_seconds = frame_index / 30.0
-```
-
-Dynamic object annotations are sampled once every three 30 Hz frames.
-The `frame` column in the object CSV refers to the 30 Hz timeline index,
-not a 10 Hz row number.
-
-### 2.2 `data/` Directory Structure
-
-The dataset has been uploaded to the repository as a folder. It is
-available directly after cloning or downloading the repository. The main
-directory structure is:
-
-``` text
+```text
 COSMOS-video-car/
 ├── README.md
 ├── README.en.md
-└── data/
-    ├── rds_hq_4d_object_viewer.html
-    ├── rds_hq_pose_ftheta_object_fusion.html
-    ├── *.py
-    ├── *.png
-    └── rds_hq/
-        ├── 3d_crosswalks/
-        ├── 3d_lanelines/
-        ├── 3d_poles/
-        ├── 3d_road_boundaries/
-        ├── 3d_road_markings/
-        ├── 3d_traffic_lights/
-        ├── 3d_traffic_lights_lightnet_status/
-        ├── 3d_traffic_signs/
-        ├── 3d_wait_lines/
-        ├── all_object_info/
-        ├── ftheta_intrinsic/
-        ├── pose/
-        └── README.md
+├── version1/
+│   ├── data/rds_hq/
+│   │   ├── 3d_road_boundaries/<clip_id>.tar
+│   │   ├── all_object_info/<clip_id>.tar
+│   │   ├── ftheta_intrinsic/<clip_id>.tar
+│   │   └── pose/<clip_id>.tar
+│   └── others/
+│       ├── viewer.html
+│       ├── experiment1.mp4
+│       ├── trajectory.csv
+│       ├── manifest.json
+│       ├── README.md
+│       └── SHA256SUMS
+├── version2/
+│   ├── data/rds_hq/              # Same four component categories
+│   └── others/                  # Same types of experiment files
+└── version3/
+    ├── data/rds_hq/              # Same four component categories
+    └── others/                  # Same types of experiment files, including viewer.html
 ```
 
-The `data/rds_hq/` directory contains 12 TAR archives:
+Each experiment currently provides TAR files for these four RDS-HQ component categories:
 
-- 8 static 3D map component archives: Crosswalks, Lane Lines, Poles,
-  Road Boundaries, Road Markings, Traffic Lights, Traffic Signs, and
-  Wait Lines.
-- 1 dynamic object annotation archive (`all_object_info`).
-- 1 camera pose archive (`pose`).
-- 1 F-Theta camera intrinsic archive (`ftheta_intrinsic`).
-- 1 traffic-light state archive (`3d_traffic_lights_lightnet_status`).
+1. `3d_road_boundaries`: road-boundary data.
+2. `all_object_info`: per-frame object information and annotations.
+3. `ftheta_intrinsic`: F-Theta camera intrinsics.
+4. `pose`: camera pose data.
 
-The directory also contains an object-observation CSV, an F-Theta
-intrinsic summary CSV, Python analysis scripts, and PNG visualizations.
+The WSM4 RDS-HQ format defines additional component categories, but components not collected in these three experiments are not included in this repository revision. Their absence must not be interpreted as data being available.
 
-### 2.3 Data Availability and Limitations
+### 2.2 Overview of the Three Experiments
 
-The current clip **does not include raw RGB camera frames or LiDAR point
-clouds**. The PNG files in the directory are visualizations generated
-for analysis or debugging; they are not raw camera images.
+| Experiment | Clip ID | Video frames | Target distance | Mocap XY displacement | Non-zero command duration | Speed cap |
+|---|---|---:|---:|---:|---:|---:|
+| Version 1 | `scene_20261229_111214` | 929 | 0.30 m | 0.3059 m | 7.800 s | 0.05 m/s |
+| Version 2 | `scene_20261229_121826` | 928 | 2.00 m | 1.8435 m | 10.001 s | 0.20 m/s |
+| Version 3 | `scene_20261229_125836` | 1173 | 2.25 m | 2.2233 m | 15.001 s | 0.15 m/s |
 
-## 3. Visualization Tools
+All three experiments include video frames recorded before and after motion, and the final stop feedback was confirmed to be zero. The displacement values are 2D planar measurements from the motion-capture system; they are not independently validated positioning-accuracy metrics. Refer to each version's `manifest.json` for detailed parameters and quality limitations.
 
-### 3.1 RDS-HQ 4D Object Tracking Viewer
+### 2.3 Files in Each Experiment Version
 
-File:
-[`data/rds_hq_4d_object_viewer.html`](./data/rds_hq_4d_object_viewer.html)
+Each `versionN/` directory contains `data/rds_hq/` and `others/`.
 
-This viewer reads per-frame object JSON records from the
-`all_object_info` TAR archive. It supports:
+**`data/rds_hq/`**
 
-- Inspecting the 3D scene and object 3D bounding boxes.
-- Reviewing object trajectories across frames by Tracking ID.
-- Inspecting object category, motion status, world coordinates, and
-  dimensions.
-- Filtering objects by category.
-- Toggling trajectory trails, Tracking ID labels, and the ground grid.
-- Browsing or playing object data with the timeline controls.
+- `pose/<clip_id>.tar`: camera pose data.
+- `ftheta_intrinsic/<clip_id>.tar`: F-Theta camera intrinsics.
+- `all_object_info/<clip_id>.tar`: per-frame dynamic object information.
+- `3d_road_boundaries/<clip_id>.tar`: road-boundary data.
 
-### 3.2 RDS-HQ 4D Camera Projection and Data Fusion Viewer
+**`others/`**
 
-File:
-[`data/rds_hq_pose_ftheta_object_fusion.html`](./data/rds_hq_pose_ftheta_object_fusion.html)
+| File | Description |
+|---|---|
+| `viewer.html` | Browser-based experiment replay and visualization tool. A corresponding viewer is provided for all three versions. |
+| `experimentN.mp4` | Experiment video paired with the corresponding Clip and F-Theta intrinsics. |
+| `trajectory.csv` | Approximately 30 Hz mocap trajectory of the ego vehicle `small`, aligned to the video timeline. |
+| `manifest.json` | Clip ID, data paths, experiment parameters, time compensation, data statistics, and quality notes. |
+| `README.md` | Detailed notes for the experiment. |
+| `SHA256SUMS` | SHA-256 checksums for experiment files. |
 
-This viewer fuses dynamic object annotations, camera poses, and F-Theta
-intrinsics to project objects from 3D world coordinates onto the camera
-image plane. It supports:
+The main fields in `trajectory.csv` are:
 
-- Loading `all_object_info.tar`, `pose.tar`, and `ftheta_intrinsic.tar`.
-- Selecting a camera view and configuring Pose FPS.
-- Inspecting 2D projections on the F-Theta camera image plane.
-- Viewing the world-coordinate XY top-down view.
-- Inspecting object Tracking IDs, world coordinates, dimensions, motion
-  status, and camera coordinates.
-- Using the timeline, frame-step controls, trajectory display, and
-  moving-object filter.
-- Optionally loading RGB video aligned with the selected camera and clip
-  as the background.
+```text
+frame,time_seconds,x_m,y_m,z_m,odom_speed_m_s,lateral_mm
+```
 
-## 4. How to Use
+Dynamic object annotations include the ego vehicle `small` (Tracking ID `0`), `ugv5` (ID `5`), and `ugv7` (ID `7`). The ego vehicle is included in `all_object_info` so that the complete vehicle relationship can be inspected in the bird's-eye view.
 
-1.  Clone the repository or download the complete repository from
-    GitHub.
-2.  Keep the `data/` directory and its internal folder structure intact.
-    Do not move TAR files or HTML files out of their original locations.
-3.  Open the relevant HTML viewer in Chrome or Edge.
-4.  Select the required TAR files from `data/rds_hq/` when prompted.
-5.  After parsing is complete, use the viewer's scene, object-selection,
-    and timeline controls to inspect the data.
+## 3. Experiment Replay and Visualization
 
-**Local processing:** The HTML viewers read user-selected files locally
-in the browser. They do not automatically upload the selected TAR or
-video files to a server.
+Each experiment has its own `others/viewer.html`. Use the video, TAR files, and trajectory CSV from the same version and Clip. Do not mix files from different experiments.
 
-**GitHub note:** GitHub normally displays HTML source code rather than
-running interactive viewers. Clone or download the complete repository
-and open the HTML file locally in a browser. To serve the viewer online,
-configure GitHub Pages separately.
+### 3.1 How to Open the Viewer
 
-## 5. Data Format Documentation
+1. Clone or download the repository.
+2. Open the `others/` directory of the desired experiment version.
+3. Open `viewer.html` in Chrome or Firefox.
+4. When prompted, load that version's `experimentN.mp4`, TAR files for the matching Clip ID, and `trajectory.csv`.
+5. After parsing finishes, use the timeline and view controls to replay the experiment.
 
-- [WSM4 / RDS-HQ Data Format Guide
-  (English)](./README_WSM4_DATA_FORMAT.en.md)
-- [WSM4 / RDS-HQ 数据格式指南（简体中文）](./README_WSM4_DATA_FORMAT.md)
-- [Data documentation inside the data
-  directory](./data/rds_hq/README.md)
+The viewer supports loading local files through file pickers. If the current version supports automatic loading, the page can also be opened through a local HTTP server to load experiment files from the same directory.
 
-When parsing the data, follow the field definitions, data types, matrix
-conventions, and time-alignment rules in the actual data files and the
-data format guide.
+### 3.2 TAR Selection Rules
 
-## 6. Data Usage Notes
+- Use the `pose`, `ftheta_intrinsic`, `all_object_info`, and `3d_road_boundaries` TAR files that share the same Clip ID.
+- TAR files can be added sequentially from different component directories; previously selected components are retained.
+- Selecting the same component again replaces that component. Individual files can be removed, or all loaded TAR files can be cleared.
+- Clear the previously loaded TAR files before switching experiment versions.
+- The viewer checks Clip IDs to prevent incorrect mixing of data from different experiments.
 
-- The TAR files in `data/rds_hq/` are ordinary `.tar` archives, not
-  `.tar.gz` files.
-- Use the same Clip ID to associate data across streams.
-- Camera poses and traffic-light states are sampled at 30 Hz; dynamic
-  object annotations are sampled at 10 Hz.
-- Match camera poses and F-Theta intrinsics using the exact
-  `camera_name`.
-- Join traffic-light geometry and state records using `feature_id`.
-- Raw RGB frames and LiDAR point clouds are not included. Obtain these
-  sensor streams separately if your application requires them.
+### 3.3 Viewer Capabilities and Limitations
+
+The viewer provides local replay and inspection of the timing relationship among video, camera pose, object annotations, road boundaries, and the ego trajectory. The ego vehicle can be shown in the bird's-eye view; its own bounding box is hidden in the camera control projection to avoid self-occlusion.
+
+The control/projection view is a local visualization preview. It is not an official WSM4 model inference result and does not indicate that spatial projection accuracy has passed independent validation.
+
+## 4. Time Compensation and Data Processing Conventions
+
+- The time-compensation value for each experiment is recorded in its `manifest.json`.
+- Native camera driver timestamps are used; mocap trajectories are aligned to the video timeline according to the experiment's processing workflow.
+- The corresponding TAR files and `trajectory.csv` have already received the time compensation recorded in the manifest. The viewer's manual CSV offset should normally remain `0` to avoid applying compensation twice.
+- Trajectory interpolation uses real bracketing samples: linear interpolation for translation and quaternion SLERP for orientation, with no extrapolation.
+- Version 2 allows a maximum source-sample interval of 60 ms; Version 1 and Version 3 use a 50 ms limit.
+- Ego dimensions, bounding-box center, ground height, and fixed camera-mount extrinsics include approximations. See each version's `manifest.json` for assumptions and limitations.
+- The manifests state that physical sensor latency between camera exposure and mocap has not been independently calibrated. Software timestamp alignment must therefore not be treated as final physical synchronization accuracy in dynamic scenes.
+
+## 5. Data Integrity and Reproducibility
+
+Each experiment's `others/SHA256SUMS` contains SHA-256 values for key TAR, video, CSV, manifest, and viewer files. To verify file integrity, recalculate SHA-256 values in the corresponding version directory and compare them with the checksum list.
+
+For reproducible replay and analysis:
+
+1. Use the Clip ID and file paths in `manifest.json` as the source of truth.
+2. Use video, TAR files, and trajectory CSV from the same version and Clip for a replay.
+3. Do not mix same-named TAR files from different experiments.
+4. Do not apply another time offset to TAR/CSV files that have already been compensated.
+5. Distinguish software timestamp alignment from physical sensor synchronization accuracy.
+
+## 6. Detailed Documentation
+
+- [Version 1 experiment notes](./version1/others/README.md)
+- [Version 2 experiment notes](./version2/others/README.md)
+- [Version 3 experiment notes](./version3/others/README.md)
+
+---
 
 ## 7. Repository Maintenance
 
-When adding or updating official dataset files, data format
-documentation, or visualization tools, update both the Chinese and
-English READMEs to keep dataset provenance, directory structure, tool
-inputs, and usage instructions consistent.
+When adding a new experiment, follow the `versionN/data/rds_hq/` and `versionN/others/` organization and update:
+
+- The version-specific `README.md`.
+- The `manifest.json` with Clip ID, data statistics, time compensation, and quality limitations.
+- `SHA256SUMS`.
+- The Chinese and English project READMEs in this repository.
+
+Always distinguish between the official WSM4 RDS-HQ data format, content released as part of the official dataset, and the provenance of experiment data organized by this project.

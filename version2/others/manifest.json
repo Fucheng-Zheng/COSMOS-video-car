@@ -1,0 +1,299 @@
+{
+  "version": "version2",
+  "experiment": 2,
+  "clip_id": "scene_20261229_121826",
+  "camera": "camera_front",
+  "fps": 30,
+  "video": "experiment2.mp4",
+  "trajectory": "trajectory.csv",
+  "tars": [
+    "../data/rds_hq/3d_road_boundaries/scene_20261229_121826.tar",
+    "../data/rds_hq/all_object_info/scene_20261229_121826.tar",
+    "../data/rds_hq/ftheta_intrinsic/scene_20261229_121826.tar",
+    "../data/rds_hq/pose/scene_20261229_121826.tar"
+  ],
+  "source_scene": "/home/wheeltec-client/Desktop/COSMOS/wsm4_scene_exports/scene_20261229_121826",
+  "summary": {
+    "status": "MOTION_RECORDED_STOP_CONFIRMED",
+    "distance_target_m": 2.0,
+    "speed_cap_m_s": 0.2,
+    "duration_target_s": 10.0,
+    "control_mode": "timed_speed_heading_feedback",
+    "mocap_xy_displacement_m": 1.8435174985213383,
+    "mocap_endpoint_distance_error_m": -0.15648250147866172,
+    "mocap_delta_xyz_m": [
+      0.07825669646263123,
+      1.841855764389038,
+      -0.020677395164966583
+    ],
+    "odom_forward_displacement_m": 1.9612586892593156,
+    "nonzero_command_duration_s": 10.001121024000001,
+    "max_odom_speed_m_s": 0.20600000023841858,
+    "mocap_max_lateral_vs_empirical_heading_m": 0.21388733756830813,
+    "mocap_max_deviation_from_measured_chord_m": 0.00317882184852087,
+    "lateral_definition": "Empirical heading from previous actual run; chord deviation is a separate straightness measure, not independent positioning accuracy",
+    "counts": {
+      "native_camera_frames": 928,
+      "exported_video_frames": 928,
+      "small": 3100,
+      "ugv5": 3098,
+      "ugv7": 3096,
+      "odom": 685,
+      "cmd_vel": 336
+    },
+    "native_camera_sequence_skips": 0,
+    "native_camera_max_frame_gap_ms": 36.027001,
+    "video_max_source_grid_error_ms": 2.608668,
+    "clock_subtract_from_computer_ms": 70.289088,
+    "camera_exposure_to_mocap_physical_latency_verified": false,
+    "stop_feedback_zero": true,
+    "controller_original_source_unchanged": true,
+    "camera_mount_is_approximate": true,
+    "scene_folder": "/home/wheeltec-client/Desktop/COSMOS/wsm4_scene_exports/scene_20261229_121826"
+  },
+  "approximate_parameters": true,
+  "road_z_m": 0.0,
+  "camera_mount": {
+    "status": "CANDIDATE_REQUIRES_STATIC_PROJECTION_CHECK",
+    "T_small_camera": [
+      [
+        -0.9999718241957742,
+        0.007484799447206824,
+        -0.0005732292823060134,
+        0.010905957450286472
+      ],
+      [
+        -0.0003357433572903604,
+        -0.12087962574746085,
+        -0.9926671160845166,
+        -0.0651253836630895
+      ],
+      [
+        -0.00749920602284242,
+        -0.9926389544322691,
+        0.120878732838486,
+        -0.06448998259666894
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "T_target_board": [
+      [
+        -0.9537185160825788,
+        -0.29945294819542695,
+        0.02736647398389378,
+        0.09190781648877402
+      ],
+      [
+        -0.29899277599383084,
+        0.9540522398690775,
+        0.01968866436047939,
+        0.05994141366491782
+      ],
+      [
+        -0.03200487439042848,
+        0.010595065731917005,
+        -0.9994315547336844,
+        -0.018422489721671965
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "source": "/home/wheeltec-client/Desktop/camera_parameter/backup_20261229_084019/motive_camera_triplets",
+    "validity": "Only if camera mounting and small rigid definition match these calibration records",
+    "physical_validation_passed": false
+  },
+  "clock": {
+    "best_before": {
+      "phase": "before",
+      "local_start_ns": 1798575507995443712,
+      "local_end_ns": 1798575508000266240,
+      "server_receive_ns": 1798575507927090944,
+      "server_send_ns": 1798575507927100160,
+      "offset_lower_ns": -73166080,
+      "offset_upper_ns": -68352768,
+      "offset_mid_ns": -70759424.0,
+      "rtt_ms": 4.822528
+    },
+    "best_after": {
+      "phase": "after",
+      "local_start_ns": 1798575541363479040,
+      "local_end_ns": 1798575541369288704,
+      "server_receive_ns": 1798575541296560384,
+      "server_send_ns": 1798575541296569856,
+      "offset_lower_ns": -72718848,
+      "offset_upper_ns": -66918656,
+      "offset_mid_ns": -69818752.0,
+      "rtt_ms": 5.809664
+    },
+    "camera_minus_computer_offset_ns": -70289088.0,
+    "subtract_from_computer_to_camera_clock_ms": 70.289088,
+    "fixed_offset_endpoint_clock_bound_ms": 3.370432,
+    "method": "constant_mean_of_before_after_min_RTT_probes",
+    "physical_mocap_latency_calibrated": false,
+    "motion_commands_sent": true
+  },
+  "not_collected_components": [
+    "3d_traffic_signs",
+    "3d_traffic_lights_lightnet_status",
+    "3d_poles",
+    "3d_lanelines",
+    "3d_wait_lines",
+    "3d_crosswalks",
+    "3d_road_markings",
+    "3d_traffic_lights"
+  ],
+  "note": "Empty directories denote uncollected components. No official scene data or fictional annotations are included.",
+  "viewer_validation": {
+    "browser": "Firefox",
+    "cross_directory_tar_accumulation": {
+      "sequential_cross_directory_additions": true,
+      "same_basename_components": 4,
+      "duplicate_component_replaced": true,
+      "mixed_clip_rejected_without_data_loss": true,
+      "remove_and_readd": true,
+      "ego_id_0_visible_in_bev": true,
+      "seek_20_seconds_frame_600": true,
+      "state": {
+        "status": "TAR已加载：4个文件。可继续从其他文件夹添加。",
+        "inventory": "Clip: scene_20261229_121826 | 相机 1 | pose 928帧 | 目标 310时刻 | 道路 2条 | 轨迹 928点",
+        "files": 4,
+        "pose": "time=0.000 s · 目标ID: 0(主车), 5, 7 · 道路Z来自所选TAR"
+      }
+    },
+    "offline_file_picker": {
+      "version2_offline_sequential_picker": true,
+      "video_and_csv_file_pickers": true,
+      "seek_20s_frame_600": true,
+      "state": {
+        "files": 4,
+        "inventory": "Clip: scene_20261229_121826 | 相机 1 | pose 928帧 | 目标 310时刻 | 道路 2条 | 轨迹 928点",
+        "pose": "time=20.000 s · 目标ID: 0(主车), 5, 7 · 道路Z来自所选TAR",
+        "status": "轨迹CSV已加载。",
+        "clock": "20.000 s · frame 600"
+      }
+    },
+    "ego_timeline_consistency": {
+      "ego_records": 310,
+      "maximum_ego_xy_vs_camera_derived_body_m": 2.220446049250313e-16,
+      "maximum_heading_difference_rad": 6.1853857591387396e-09,
+      "passed": true
+    }
+  },
+  "viewer_url": "http://127.0.0.1:8090/others/viewer.html",
+  "interpolation_policy": {
+    "max_source_gap_ms": 60.0,
+    "observed_small_max_gap_ms": 50.928248,
+    "reason": "Three source intervals slightly above 50ms; use bounded linear translation/quaternion SLERP with real bracketing samples, no raw data edits",
+    "additional_pose_frames_vs_50ms_policy": [
+      0,
+      29,
+      262,
+      263
+    ],
+    "pose_frames": 928,
+    "physical_timing_accuracy_verified": false
+  },
+  "time_alignment": {
+    "operation": "t_camera = t_computer - compensation_ms",
+    "source_camera_timestamps": "native_driver_timestamps",
+    "csv_and_tar_already_compensated": true,
+    "additional_dequeue_delay_subtraction_ms": 0,
+    "physical_sensor_latency_calibrated": false
+  },
+  "vehicle_roles": {
+    "ego": {
+      "rigid_body": "small",
+      "role": "camera_carrying_vehicle",
+      "body_trajectory_file": "trajectory.csv",
+      "body_trajectory_coordinates": "world_xyz_m",
+      "body_trajectory_timeline": "compensated_video_elapsed_seconds",
+      "camera_pose_tar": "../data/rds_hq/pose/scene_20261229_121826.tar",
+      "camera_pose_definition": "T_world_camera = T_world_small @ T_small_camera; camera pose is not the body pose",
+      "included_in_all_object_info": true,
+      "reason": "User requested inclusion of the camera-carrying vehicle in the complete vehicle annotation table; ego is visible in BEV and excluded from its own camera control projection",
+      "raw_body_pose_csv": "/home/wheeltec-client/Desktop/COSMOS/wsm4_scene_exports/scene_20261229_121826/raw_objects/small_pose.csv",
+      "tracking_id": "0"
+    },
+    "annotated_objects": {
+      "5": {
+        "rigid_body": "ugv5",
+        "role": "surrounding_vehicle",
+        "records": 310,
+        "moving_flags_observed": [
+          false
+        ]
+      },
+      "7": {
+        "rigid_body": "ugv7",
+        "role": "surrounding_vehicle",
+        "records": 310,
+        "moving_flags_observed": [
+          false
+        ]
+      }
+    },
+    "schema_note": "JSON object records keep the four official-format fields. Ego identity and geometry assumptions are recorded here rather than adding nonstandard JSON object fields."
+  },
+  "ego_tracking_id": "0",
+  "object_export": {
+    "tracking_id_to_body": {
+      "0": "small",
+      "5": "ugv5",
+      "7": "ugv7"
+    },
+    "frame_count": 310,
+    "records_by_id": {
+      "5": 310,
+      "7": 310,
+      "0": 310
+    },
+    "moving_flags_by_id": {
+      "5": {
+        "False": 310
+      },
+      "7": {
+        "False": 310
+      },
+      "0": {
+        "False": 203,
+        "True": 107
+      }
+    },
+    "total_records": 930,
+    "max_source_pose_gap_ms": 60.0,
+    "missing_due_to_gap": 0,
+    "existing_target_records_preserved": true,
+    "ego_geometry": {
+      "tracking_id": "0",
+      "object_type": "Car",
+      "object_lwh_m": [
+        0.258,
+        0.226,
+        0.167
+      ],
+      "object_lwh_source": "same_platform_approximation_using_user_supplied_ugv5_ugv7_dimensions",
+      "geometry_mode": "planar_rigid_xy_grounded",
+      "ground_z_m": 0.0,
+      "heading_axis_vector": [
+        -0.013307024632171415,
+        -0.9999114576278436,
+        0.0
+      ],
+      "heading_axis_source": "/home/wheeltec-client/Desktop/COSMOS/real_vehicle_tests/round1_20261229_092253/manifest.json",
+      "center_xy_approximation": "rigid_origin_xy_no_measured_box_offset",
+      "moving_flag_mode": "local_window_xy_speed",
+      "moving_window_s": 0.2,
+      "moving_speed_threshold_m_s": 0.01
+    }
+  },
+  "annotation_revision_backup": "/home/wheeltec-client/Desktop/COSMOS/wsm4_scene_exports/revisions/before_ego_and_tar_accumulation_20261229_124703/version2"
+}

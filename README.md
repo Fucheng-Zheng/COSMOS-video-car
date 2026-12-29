@@ -1,159 +1,166 @@
 # COSMOS-video-car
 
-**简体中文** \| [English](./README.en.md)
+**简体中文** | [English](./README.en.md)
 
-------------------------------------------------------------------------
+---
 
 ## 1. 项目简介
 
-本仓库用于保存和查看小车视觉系统相关数据，包括相机内参、相机位姿、3D
-地图、动态目标标注、交通灯状态，以及配套的数据查看工具。
+本仓库整理了小车视觉系统的三轮实车运动实验数据，以及用于实验数据回放和可视化的浏览器工具。每轮实验均包含按 WSM4 RDS-HQ 数据组织方式导出的 TAR 数据、实车视频、主车轨迹、实验清单和校验文件。
 
-## 2. WSM4 官方数据集
+仓库主要包含：
 
-仓库中的 [`data.zip`](./data.zip) 是 **WSM4 官方数据集**中的真实 RDS-HQ
-输入数据样例（real WSM4 input clip），不是本项目自行生成或合成的数据。
+- `version1/`、`version2/`、`version3/`：三轮独立实车运动实验。
+- `data/rds_hq/`：每轮实验对应的 RDS-HQ 组件 TAR 文件。
+- `others/`：实验视频、轨迹 CSV、HTML Viewer、实验说明、Manifest 和 SHA-256 校验清单。
 
-该数据对应一个 RDS-HQ Clip：
+## 2. WSM4 / RDS-HQ 数据格式与数据来源
 
-```text
-0d7766e8-25ed-11ef-8715-00044baf7cbc_1717889548967272_1717889568967272
-```
+**数据格式说明：** 各版本 `data/rds_hq/` 下的数据按照 WSM4 官方 RDS-HQ 数据格式组织，使用对应的组件目录、TAR 文件组织方式及 JSON/NPY 数据结构约定。
 
-该 Clip 包含：
+**数据来源说明：** 本仓库收录的是项目在 WSM4 场景导出流程中整理的三轮实车实验 Clip。它们用于记录和回放本项目的实验过程；不要将这些实验 Clip 误标为 WSM4 官方公开发布的原始场景样本。各版本的 `manifest.json` 记录了 Clip ID、来源路径、实验参数、时间补偿、数据统计及质量限制。
 
-- 7 个 F-Theta 相机的内参标定数据。
-- 7 个相机的 Pose 矩阵。
-- 8 类静态 3D 地图组件。
-- 带 Tracking ID 的动态目标标注，覆盖 Car、Pedestrian、Truck、Cyclist 和
-  Others 五类目标。
-- LightNet 交通灯状态序列。
-- 配套 CSV 汇总文件、Python 分析脚本、PNG 可视化结果和 HTML 查看工具。
-
-### 2.1 数据规模与时间信息
-
-| 数据流       |     采样频率 |                  帧数 / 数量 |
-|--------------|-------------:|-----------------------------:|
-| 相机 Pose    |        30 Hz | 每个相机 649 帧，共 7 个相机 |
-| 交通灯状态   |        30 Hz |        每个交通灯 649 个状态 |
-| 动态目标标注 |        10 Hz |                       217 帧 |
-| 静态 3D 地图 |     静态数据 |                 8 类地图组件 |
-| F-Theta 内参 | 静态标定数据 |                     7 个相机 |
-
-公共时间轴以 30 Hz Frame 索引为基准：
+### 2.1 仓库目录结构
 
 ```text
-time_seconds = frame_index / 30.0
+COSMOS-video-car/
+├── README.md
+├── README.en.md
+├── version1/
+│   ├── data/rds_hq/
+│   │   ├── 3d_road_boundaries/<clip_id>.tar
+│   │   ├── all_object_info/<clip_id>.tar
+│   │   ├── ftheta_intrinsic/<clip_id>.tar
+│   │   └── pose/<clip_id>.tar
+│   └── others/
+│       ├── viewer.html
+│       ├── experiment1.mp4
+│       ├── trajectory.csv
+│       ├── manifest.json
+│       ├── README.md
+│       └── SHA256SUMS
+├── version2/
+│   ├── data/rds_hq/              # Same four component categories
+│   └── others/                  # Same types of experiment files
+└── version3/
+    ├── data/rds_hq/              # Same four component categories
+    └── others/                  # Same types of experiment files, including viewer.html
 ```
 
-目标标注每隔 3 个 30 Hz 帧采样一次。目标 CSV 中的 `frame` 是 30 Hz
-时间轴索引，不是 10 Hz 数据行号。
+当前每轮实验实际提供以下四类 RDS-HQ 组件 TAR：
 
-### 2.2 数据内容
+1. `3d_road_boundaries`：道路边界数据。
+2. `all_object_info`：逐帧目标信息与标注。
+3. `ftheta_intrinsic`：F-Theta 相机内参。
+4. `pose`：相机位姿数据。
 
-解压 `data.zip` 后会得到 `data/` 目录，主要结构如下：
+WSM4 RDS-HQ 格式还定义了其他组件类别，但本仓库这三轮实验没有采集的组件不包含在当前提交中。不要将未采集组件理解为已提供的数据。
+
+### 2.2 三轮实车实验概览
+
+| 实验 | Clip ID | 视频帧数 | 目标行程 | 动捕实测 XY 位移 | 非零运动指令时长 | 速度上限 |
+|---|---|---:|---:|---:|---:|---:|
+| Version 1 | `scene_20261229_111214` | 929 | 0.30 m | 0.3059 m | 7.800 s | 0.05 m/s |
+| Version 2 | `scene_20261229_121826` | 928 | 2.00 m | 1.8435 m | 10.001 s | 0.20 m/s |
+| Version 3 | `scene_20261229_125836` | 1173 | 2.25 m | 2.2233 m | 15.001 s | 0.15 m/s |
+
+三轮实验均记录了运动前后的视频帧，并在结束时确认停止反馈为零。表中位移为动捕记录的二维平面位移；它不是独立验收后的定位精度指标。各轮实验的具体参数和质量限制以对应 `manifest.json` 为准。
+
+### 2.3 每轮实验的文件说明
+
+每个 `versionN/` 包含 `data/rds_hq/` 和 `others/` 两部分。
+
+**`data/rds_hq/`**
+
+- `pose/<clip_id>.tar`：相机位姿数据。
+- `ftheta_intrinsic/<clip_id>.tar`：F-Theta 相机内参。
+- `all_object_info/<clip_id>.tar`：逐帧动态目标信息。
+- `3d_road_boundaries/<clip_id>.tar`：道路边界数据。
+
+**`others/`**
+
+| 文件 | 说明 |
+|---|---|
+| `viewer.html` | 浏览器端实验数据回放与可视化工具。三个版本均提供对应 Viewer。 |
+| `experimentN.mp4` | 与对应 Clip 和 F-Theta 内参配套的实验视频。 |
+| `trajectory.csv` | 与视频时间轴对齐的主车 `small` 动捕轨迹，约 30 Hz。 |
+| `manifest.json` | Clip ID、数据路径、实验参数、时间补偿、数据统计和质量说明。 |
+| `README.md` | 当前实验的详细说明。 |
+| `SHA256SUMS` | 实验文件的 SHA-256 校验值。 |
+
+`trajectory.csv` 的主要字段为：
 
 ```text
-data/
-├── rds_hq/
-│   ├── 3d_crosswalks/
-│   ├── 3d_lanelines/
-│   ├── 3d_poles/
-│   ├── 3d_road_boundaries/
-│   ├── 3d_road_markings/
-│   ├── 3d_traffic_lights/
-│   ├── 3d_traffic_lights_lightnet_status/
-│   ├── 3d_traffic_signs/
-│   ├── 3d_wait_lines/
-│   ├── all_object_info/
-│   ├── ftheta_intrinsic/
-│   ├── pose/
-│   └── README.md
-├── *.py
-├── *.png
-├── rds_hq_4d_object_viewer.html
-└── rds_hq_pose_ftheta_object_fusion.html
+frame,time_seconds,x_m,y_m,z_m,odom_speed_m_s,lateral_mm
 ```
 
-`data/rds_hq/` 下包含 12 个 TAR 归档：
+动态目标标注包含主车 `small`（Tracking ID `0`）、`ugv5`（ID `5`）和 `ugv7`（ID `7`）。主车被纳入 `all_object_info`，便于在俯视图中查看完整车辆关系。
 
-- 8 个静态 3D 地图组件归档。
-- 1 个动态目标标注归档。
-- 1 个相机 Pose 归档。
-- 1 个 F-Theta 相机内参归档。
-- 1 个交通灯状态归档。
+## 3. 实验回放与可视化
 
-此外还包含目标观测 CSV、F-Theta 内参汇总 CSV、分析脚本和可视化图片。
+每轮实验均有独立的 `others/viewer.html`。请使用同一版本、同一 Clip 对应的视频、TAR 和轨迹 CSV，不要混用不同实验的数据。
 
-### 2.3 数据范围说明
+### 3.1 打开方式
 
-本次提供的 Clip **不包含原始 RGB 相机帧和 LiDAR 点云**。其中的 PNG
-文件是数据分析或调试生成的可视化结果，不是原始相机图像。
+1. 克隆或下载整个仓库。
+2. 进入目标实验版本的 `others/` 目录。
+3. 使用 Chrome 或 Firefox 打开 `viewer.html`。
+4. 按页面提示加载该版本的 `experimentN.mp4`、对应 Clip ID 的 TAR 文件及 `trajectory.csv`。
+5. 等待解析完成后，通过时间轴和视图控件回放实验。
 
-## 3. 可视化工具
+Viewer 支持通过文件选择器加载本地文件。若当前版本支持自动加载，也可以通过本地 HTTP 服务打开页面并加载同目录实验文件。
 
-### 3.1 RDS-HQ 4D 目标跟踪查看器
+### 3.2 TAR 文件选择规则
 
-文件：[`rds_hq_4d_object_viewer.html`](./data/rds_hq_4d_object_viewer.html)
+- 一轮实验应配套使用同一 Clip ID 的 `pose`、`ftheta_intrinsic`、`all_object_info` 和 `3d_road_boundaries` TAR。
+- 可以从不同组件目录分批添加 TAR；已选择的其他组件会保留。
+- 同一组件重新选择时会替换该组件；可按页面控件移除单个文件或清空已加载 TAR。
+- 切换实验版本前，先清空上一轮已加载的 TAR。
+- Viewer 会检查 Clip ID，避免将不同实验的 TAR 错误混合。
 
-用于读取 `all_object_info` TAR 中的逐帧目标 JSON 数据，支持：
+### 3.3 Viewer 能力与适用边界
 
-- 查看 3D 场景和目标 3D Bounding Box。
-- 按 Tracking ID 查看目标跨帧运动轨迹。
-- 查看目标类别、运动状态、世界坐标和长宽高。
-- 按目标类别筛选目标。
-- 控制轨迹、Tracking ID 标签和地面网格显示。
-- 使用时间轴逐帧浏览或播放目标数据。
+Viewer 用于本地回放和检查视频、相机 Pose、目标标注、道路边界及主车轨迹之间的时间关系。主车可在俯视图中显示；相机控制投影视图会隐藏主车自身车框，以避免自遮挡。
 
-### 3.2 RDS-HQ 4D 相机投影与数据融合查看器
+Viewer 中的控制/投影视图属于本地可视化预览，不是 WSM4 官方模型推理结果，也不代表相关空间投影精度已经通过独立验收。
 
-文件：[`rds_hq_pose_ftheta_object_fusion.html`](./data/rds_hq_pose_ftheta_object_fusion.html)
+## 4. 时间补偿与数据处理约定
 
-用于融合动态目标、相机 Pose 和 F-Theta 内参，将 3D
-世界坐标中的目标投影到相机图像平面，支持：
+- 每轮实验使用的时间补偿值记录在对应 `manifest.json` 中。
+- 相机时间戳采用原生驱动时间戳；动捕轨迹按实验处理流程对齐到视频时间轴。
+- 对应 TAR 和 `trajectory.csv` 已按 Manifest 记录完成时间补偿。使用 Viewer 时，手动 CSV 时间偏移通常应保持为 `0`，避免重复补偿。
+- 轨迹插值使用真实前后样本：平移采用线性插值，姿态采用四元数 SLERP，不进行外推。
+- Version 2 的最大允许源采样间隔为 60 ms；Version 1 和 Version 3 使用 50 ms 限制。
+- 主车尺寸、车框中心、地面高度及相机固定安装外参包含近似假设；详细来源和限制见各版本 `manifest.json`。
+- Manifest 标明相机曝光与动捕之间的物理传感器延迟尚未完成独立校准。因此，软件时间戳对齐结果不能直接等同于动态场景下的最终物理同步精度。
 
-- 加载 `all_object_info.tar`、`pose.tar` 和 `ftheta_intrinsic.tar`。
-- 选择相机视角并设置 Pose FPS。
-- 查看 F-Theta 相机图像平面上的 2D 投影。
-- 查看世界坐标系 XY 俯视图。
-- 查看目标 Tracking ID、世界坐标、尺寸、运动状态和相机坐标。
-- 使用时间轴、逐帧控制、轨迹显示和 moving 目标筛选。
-- 可选加载与所选相机及 Clip 对齐的 RGB 视频作为背景。
+## 5. 数据完整性与复现
 
-## 4. 使用方法
+每轮实验的 `others/SHA256SUMS` 保存了关键 TAR、视频、CSV、Manifest 和 Viewer 文件的 SHA-256 值。需要验证文件完整性时，可在对应版本目录中重新计算 SHA-256，并与清单中的值比较。
 
-1.  下载仓库中的 [`data.zip`](./data.zip)。
-2.  解压 ZIP，保留 `data/` 目录及其内部文件夹结构。
-3.  使用 Chrome 或 Edge 打开对应的 HTML 文件。
-4.  按页面提示选择所需 TAR 文件。
-5.  等待数据解析完成后，使用查看器中的视图、目标选择和时间轴控件进行分析。
+建议复现实验时遵循以下原则：
 
-**本地处理：** HTML 查看工具在浏览器本地读取用户选择的文件。所选 TAR
-或视频文件不会由这些工具自动上传到服务器。
+1. 以 `manifest.json` 中的 Clip ID 和文件路径为准。
+2. 同一轮回放只使用同一版本、同一 Clip 的视频、TAR 和轨迹 CSV。
+3. 不要将不同实验的同名 TAR 混合加载。
+4. 不要对已经完成时间补偿的 TAR/CSV 再次施加时间偏移。
+5. 将软件时间戳对齐结果与物理传感器同步精度区分开。
 
-**GitHub 页面说明：** GitHub 仓库页面通常显示 HTML
-源代码，不会直接运行交互式查看器。请下载并在本地浏览器中打开 HTML
-文件；如需网页在线访问，可另行配置 GitHub Pages。
+## 6. 详细文档入口
 
-## 5. 数据格式文档
+- [Version 1 实验说明](./version1/others/README.md)
+- [Version 2 实验说明](./version2/others/README.md)
+- [Version 3 实验说明](./version3/others/README.md)
 
-- [WSM4 / RDS-HQ 数据格式指南（简体中文）](./README_WSM4_DATA_FORMAT.md)
-- [WSM4 / RDS-HQ Data Format Guide
-  (English)](./README_WSM4_DATA_FORMAT.en.md)
+---
 
-数据解析时，请以实际数据文件及数据格式指南中的字段定义、数据类型、矩阵约定和时间同步规则为准。
+## 7. 维护说明
 
-## 6. 数据使用注意事项
+新增实验时，建议沿用 `versionN/data/rds_hq/` 与 `versionN/others/` 的组织方式，并同步更新：
 
-- 所有 TAR 文件均为普通 `.tar` 归档，不是 `.tar.gz`。
-- 各数据流应使用相同的 Clip ID 进行关联。
-- Pose 和交通灯状态为 30 Hz，动态目标标注为 10 Hz。
-- 相机 Pose 与 F-Theta 内参应通过准确的 `camera_name` 匹配。
-- 交通灯几何数据与状态数据应通过 `feature_id` 关联。
-- 本数据包没有 RGB 原始帧和 LiDAR
-  点云；如应用依赖这些传感器数据，需要单独获取。
+- 对应版本的 `README.md`；
+- `manifest.json` 中的 Clip ID、数据统计、时间补偿和质量限制；
+- `SHA256SUMS`；
+- 本仓库的中英文项目 README。
 
-## 7. 仓库维护
-
-新增或更新数据集、数据格式文档或可视化工具时，请同步更新中英文
-README，确保数据来源、文件结构、工具输入和使用说明保持一致。
+新增数据时，应明确区分 WSM4 官方 RDS-HQ 数据格式、官方发布的数据内容，以及本项目整理的实验数据来源。
